@@ -9,6 +9,8 @@ service IdentityService {
   rpc Login(LoginRequest) returns (LoginResponse);
   rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
   rpc Logout(LogoutRequest) returns (LogoutResponse);
+  rpc SetAccountStatus(SetAccountStatusRequest) returns (SetAccountStatusResponse);
+  rpc SetUserRole(SetUserRoleRequest) returns (SetUserRoleResponse);
 }
 
 message RegisterRequest {
@@ -56,4 +58,24 @@ message LogoutRequest {
 
 message LogoutResponse {
   bool success = 1;
+}
+
+message SetAccountStatusRequest {
+  string user_id = 1;
+  bool is_active = 2;
+}
+
+message SetAccountStatusResponse {
+  string user_id = 1;
+  bool is_active = 2;
+}
+
+message SetUserRoleRequest {
+  string user_id = 1;
+  string role = 2;
+}
+
+message SetUserRoleResponse {
+  string user_id = 1;
+  string role = 2;
 }

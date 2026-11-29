@@ -1,4 +1,3 @@
-
 package grpcserver
 
 import (
@@ -8,6 +7,7 @@ import (
 	"time"
 
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
 	identityv1 "github.com/live-quiz-platform/live-quiz/services/identity/api/identity/v1"
@@ -27,6 +27,14 @@ type mockUserRepository struct {
 	rotateTokenCalled   bool
 	revokeTokenCalled   bool
 	createdRefreshToken user.RefreshToken
+	setActiveCalled     bool
+	updateRoleCalled    bool
+	setActiveUserID     string
+	setActiveValue      bool
+	updatedUserID       string
+	updatedRole         string
+	setActiveErr        error
+	updateRoleErr       error
 }
 
 func newTestServer(repository *mockUserRepository) *Server {
@@ -49,11 +57,14 @@ func newTestServer(repository *mockUserRepository) *Server {
 		panic(err)
 	}
 
+	accountManagementService := user.NewAccountManagementService(repository)
+
 	return NewServer(
 		registrationService,
 		authenticationService,
 		tokenManager,
 		refreshTokenService,
+		accountManagementService,
 	)
 }
 
@@ -510,5 +521,259 @@ func TestLogin_RepositoryError(t *testing.T) {
 
 	if status.Convert(err).Message() != "authentication failed" {
 		t.Errorf("unexpected error message: %v", status.Convert(err).Message())
+	}
+}
+
+func (m *mockUserRepository) SetActive(
+	ctx context.Context,
+	userID string,
+	isActive bool,
+) error {
+	m.setActiveCalled = true
+	m.setActiveUserID = userID
+	m.setActiveValue = isActive
+	return m.setActiveErr
+}
+
+func (m *mockUserRepository) UpdateRole(
+	ctx context.Context,
+	userID string,
+	role string,
+) error {
+	m.updateRoleCalled = true
+	m.updatedUserID = userID
+	m.updatedRole = role
+	return m.updateRoleErr
+}
+
+func contextWithCaller(userID, role string) context.Context {
+	return metadata.NewIncomingContext(
+		context.Background(),
+		metadata.Pairs(
+			"user_id", userID,
+			"role", role,
+		),
+	)
+}
+
+func TestSetAccountStatus_Success(t *testing.T) {
+	repository := &mockUserRepository{}
+	server := newTestServer(repository)
+
+	ctx := contextWithCaller("admin-id", "administrator")
+
+	response, err := server.SetAccountStatus(
+		ctx,
+		&identityv1.SetAccountStatusRequest{
+			UserId:   "student-id",
+			IsActive: false,
+		},
+	)
+
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	if response == nil {
+		t.Fatal("expected a response, got nil")
+	}
+
+	if response.GetUserId() != "student-id" {
+		t.Errorf("expected user_id student-id, got %s", response.GetUserId())
+	}
+
+	if response.GetIsActive() {
+		t.Error("expected account to be inactive")
+	}
+
+	if !repository.setActiveCalled {
+		t.Fatal("expected repository.SetActive to be called")
+	}
+
+	if repository.setActiveUserID != "student-id" {
+		t.Errorf(
+			"expected target user_id student-id, got %s",
+			repository.setActiveUserID,
+		)
+	}
+
+	if repository.setActiveValue {
+		t.Error("expected is_active to be false")
+	}
+}
+
+func TestSetAccountStatus_ForbiddenForNonAdmin(t *testing.T) {
+	repository := &mockUserRepository{}
+	server := newTestServer(repository)
+
+	ctx := contextWithCaller("student-id", "student")
+
+	_, err := server.SetAccountStatus(
+		ctx,
+		&identityv1.SetAccountStatusRequest{
+			UserId:   "another-student-id",
+			IsActive: false,
+		},
+	)
+
+	if status.Code(err) != codes.PermissionDenied {
+		t.Errorf("expected PermissionDenied, got %v", status.Code(err))
+	}
+
+	if repository.setActiveCalled {
+		t.Error("repository.SetActive should not be called")
+	}
+}
+
+func TestSetAccountStatus_CannotDeactivateSelf(t *testing.T) {
+	repository := &mockUserRepository{}
+	server := newTestServer(repository)
+
+	ctx := contextWithCaller("admin-id", "administrator")
+
+	_, err := server.SetAccountStatus(
+		ctx,
+		&identityv1.SetAccountStatusRequest{
+			UserId:   "admin-id",
+			IsActive: false,
+		},
+	)
+
+	if status.Code(err) != codes.FailedPrecondition {
+		t.Errorf("expected FailedPrecondition, got %v", status.Code(err))
+	}
+
+	if repository.setActiveCalled {
+		t.Error("repository.SetActive should not be called")
+	}
+}
+
+func TestSetAccountStatus_MissingMetadata(t *testing.T) {
+	repository := &mockUserRepository{}
+	server := newTestServer(repository)
+
+	_, err := server.SetAccountStatus(
+		context.Background(),
+		&identityv1.SetAccountStatusRequest{
+			UserId:   "student-id",
+			IsActive: false,
+		},
+	)
+
+	if status.Code(err) != codes.Unauthenticated {
+		t.Errorf("expected Unauthenticated, got %v", status.Code(err))
+	}
+
+	if repository.setActiveCalled {
+		t.Error("repository.SetActive should not be called")
+	}
+}
+
+func TestSetUserRole_Success(t *testing.T) {
+	repository := &mockUserRepository{}
+	server := newTestServer(repository)
+
+	ctx := contextWithCaller("admin-id", "administrator")
+
+	response, err := server.SetUserRole(
+		ctx,
+		&identityv1.SetUserRoleRequest{
+			UserId: "student-id",
+			Role:   "professor",
+		},
+	)
+
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	if response == nil {
+		t.Fatal("expected a response, got nil")
+	}
+
+	if response.GetUserId() != "student-id" {
+		t.Errorf("expected user_id student-id, got %s", response.GetUserId())
+	}
+
+	if response.GetRole() != "professor" {
+		t.Errorf("expected role professor, got %s", response.GetRole())
+	}
+
+	if !repository.updateRoleCalled {
+		t.Fatal("expected repository.UpdateRole to be called")
+	}
+
+	if repository.updatedUserID != "student-id" {
+		t.Errorf("expected target user_id student-id, got %s", repository.updatedUserID)
+	}
+
+	if repository.updatedRole != "professor" {
+		t.Errorf("expected updated role professor, got %s", repository.updatedRole)
+	}
+}
+
+func TestSetUserRole_ForbiddenForNonAdmin(t *testing.T) {
+	repository := &mockUserRepository{}
+	server := newTestServer(repository)
+
+	ctx := contextWithCaller("student-id", "student")
+
+	_, err := server.SetUserRole(
+		ctx,
+		&identityv1.SetUserRoleRequest{
+			UserId: "another-student-id",
+			Role:   "professor",
+		},
+	)
+
+	if status.Code(err) != codes.PermissionDenied {
+		t.Errorf("expected PermissionDenied, got %v", status.Code(err))
+	}
+
+	if repository.updateRoleCalled {
+		t.Error("repository.UpdateRole should not be called")
+	}
+}
+
+func TestSetUserRole_MissingMetadata(t *testing.T) {
+	repository := &mockUserRepository{}
+	server := newTestServer(repository)
+
+	_, err := server.SetUserRole(
+		context.Background(),
+		&identityv1.SetUserRoleRequest{
+			UserId: "student-id",
+			Role:   "professor",
+		},
+	)
+
+	if status.Code(err) != codes.Unauthenticated {
+		t.Errorf("expected Unauthenticated, got %v", status.Code(err))
+	}
+
+	if repository.updateRoleCalled {
+		t.Error("repository.UpdateRole should not be called")
+	}
+}
+
+func TestSetUserRole_InvalidRole(t *testing.T) {
+	repository := &mockUserRepository{}
+	server := newTestServer(repository)
+	ctx := contextWithCaller("admin-id", "administrator")
+
+	_, err := server.SetUserRole(
+		ctx,
+		&identityv1.SetUserRoleRequest{
+			UserId: "student-id",
+			Role:   "superuser",
+		},
+	)
+
+	if status.Code(err) != codes.InvalidArgument {
+		t.Errorf("expected InvalidArgument, got %v", status.Code(err))
+	}
+
+	if repository.updateRoleCalled {
+		t.Error("repository.UpdateRole should not be called")
 	}
 }

@@ -70,11 +70,14 @@ func run() error {
 		return fmt.Errorf("initialize refresh token service: %w", err)
 	}
 
+	accountManagementService := user.NewAccountManagementService(repository)
+
 	grpcHandler := grpcserver.NewServer(
 		registrationService,
 		authenticationService,
 		tokenManager,
 		refreshTokenService,
+		accountManagementService,
 	)
 
 	grpcServer, healthServer, err := newGRPCServer(grpcHandler, cfg.GRPC)

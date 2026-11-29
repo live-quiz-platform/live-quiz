@@ -8,16 +8,18 @@ import (
 	"github.com/live-quiz-platform/live-quiz/services/identity/internal/token"
 	"github.com/live-quiz-platform/live-quiz/services/identity/internal/user"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 )
 
 type Server struct {
 	identityv1.UnimplementedIdentityServiceServer
 
-	registrationService   *user.RegistrationService
-	authenticationService *user.AuthenticationService
-	tokenManager          *token.Manager
-	refreshTokenService   *user.RefreshTokenService
+	registrationService      *user.RegistrationService
+	authenticationService    *user.AuthenticationService
+	tokenManager             *token.Manager
+	refreshTokenService      *user.RefreshTokenService
+	accountManagementService *user.AccountManagementService
 }
 
 func NewServer(
@@ -25,12 +27,14 @@ func NewServer(
 	authenticationService *user.AuthenticationService,
 	tokenManager *token.Manager,
 	refreshTokenService *user.RefreshTokenService,
+	accountManagementService *user.AccountManagementService,
 ) *Server {
 	return &Server{
-		registrationService:   registrationService,
-		authenticationService: authenticationService,
-		tokenManager:          tokenManager,
-		refreshTokenService:   refreshTokenService,
+		registrationService:      registrationService,
+		authenticationService:    authenticationService,
+		tokenManager:             tokenManager,
+		refreshTokenService:      refreshTokenService,
+		accountManagementService: accountManagementService,
 	}
 }
 
@@ -170,4 +174,114 @@ func (s *Server) Logout(
 	}
 
 	return &identityv1.LogoutResponse{Success: true}, nil
+}
+
+func (s *Server) SetAccountStatus(
+	ctx context.Context,
+	req *identityv1.SetAccountStatusRequest,
+) (*identityv1.SetAccountStatusResponse, error) {
+	if req == nil {
+		return nil, status.Error(codes.InvalidArgument, "request is required")
+	}
+
+	if req.GetUserId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "user_id is required")
+	}
+
+	requesterID, requesterRole, err := requesterFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	err = s.accountManagementService.SetActive(
+		ctx,
+		requesterID,
+		requesterRole,
+		req.GetUserId(),
+		req.GetIsActive(),
+	)
+	if err != nil {
+		switch {
+		case errors.Is(err, user.ErrPermissionDenied):
+			return nil, status.Error(codes.PermissionDenied, "administrator role required")
+
+		case errors.Is(err, user.ErrCannotDeactivateSelf):
+			return nil, status.Error(codes.FailedPrecondition, "cannot deactivate own account")
+
+		case errors.Is(err, user.ErrUserNotFound):
+			return nil, status.Error(codes.NotFound, "user not found")
+
+		default:
+			return nil, status.Error(codes.Internal, "account status update failed")
+		}
+	}
+
+	return &identityv1.SetAccountStatusResponse{
+		UserId:   req.GetUserId(),
+		IsActive: req.GetIsActive(),
+	}, nil
+}
+
+func (s *Server) SetUserRole(
+	ctx context.Context,
+	req *identityv1.SetUserRoleRequest,
+) (*identityv1.SetUserRoleResponse, error) {
+	if req == nil {
+		return nil, status.Error(codes.InvalidArgument, "request is required")
+	}
+
+	if req.GetUserId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "user_id is required")
+	}
+
+	requesterID, requesterRole, err := requesterFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	_ = requesterID
+
+	err = s.accountManagementService.SetRole(
+		ctx,
+		requesterRole,
+		req.GetUserId(),
+		req.GetRole(),
+	)
+	if err != nil {
+		switch {
+		case errors.Is(err, user.ErrPermissionDenied):
+			return nil, status.Error(codes.PermissionDenied, "administrator role required")
+
+		case errors.Is(err, user.ErrInvalidRole):
+			return nil, status.Error(codes.InvalidArgument, "invalid role")
+
+		case errors.Is(err, user.ErrUserNotFound):
+			return nil, status.Error(codes.NotFound, "user not found")
+
+		default:
+			return nil, status.Error(codes.Internal, "user role update failed")
+		}
+	}
+
+	return &identityv1.SetUserRoleResponse{
+		UserId: req.GetUserId(),
+		Role:   req.GetRole(),
+	}, nil
+}
+
+func requesterFromContext(ctx context.Context) (string, string, error) {
+	md, ok := metadata.FromIncomingContext(ctx)
+	if !ok {
+		return "", "", status.Error(codes.Unauthenticated, "missing caller metadata")
+	}
+
+	userIDs := md.Get("user_id")
+	roles := md.Get("role")
+
+	if len(userIDs) == 0 || userIDs[0] == "" ||
+		len(roles) == 0 || roles[0] == "" {
+		return "", "", status.Error(codes.Unauthenticated, "missing caller metadata")
+	}
+
+	return userIDs[0], roles[0], nil
 }

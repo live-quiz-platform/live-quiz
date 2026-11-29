@@ -10,4 +10,8 @@ var (
 	ErrInvalidCredentials  = errors.New("invalid email or password")
 	ErrInvalidRefreshToken = errors.New("invalid refresh token")
 	ErrRefreshTokenReused  = errors.New("refresh token reuse detected")
+	ErrUserNotFound = errors.New("user not found")
+	ErrInvalidRole  = errors.New("role is invalid")
+	ErrPermissionDenied    = errors.New("permission denied")
+	ErrCannotDeactivateSelf = errors.New("cannot deactivate own account")
 )

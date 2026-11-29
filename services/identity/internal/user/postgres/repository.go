@@ -140,6 +140,69 @@ func (r *Repository) FindByEmail(
 	return foundUser, nil
 }
 
+func (r *Repository) SetActive(
+	ctx context.Context,
+	userID string,
+	isActive bool,
+) error {
+	const query = `
+		UPDATE users
+		SET is_active = $1
+		WHERE id = $2
+	`
+
+	tag, err := r.pool.Exec(ctx, query, isActive, userID)
+	if err != nil {
+		return fmt.Errorf("set user account status: %w", err)
+	}
+
+	if tag.RowsAffected() == 0 {
+		return user.ErrUserNotFound
+	}
+
+	return nil
+}
+
+func (r *Repository) UpdateRole(
+	ctx context.Context,
+	userID string,
+	role string,
+) error {
+	const roleQuery = `
+		SELECT id
+		FROM roles
+		WHERE name = $1
+	`
+
+	var roleID string
+
+	err := r.pool.QueryRow(ctx, roleQuery, role).Scan(&roleID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return user.ErrInvalidRole
+		}
+
+		return fmt.Errorf("find role: %w", err)
+	}
+
+	const updateQuery = `
+		UPDATE users
+		SET role_id = $1
+		WHERE id = $2
+	`
+
+	tag, err := r.pool.Exec(ctx, updateQuery, roleID, userID)
+	if err != nil {
+		return fmt.Errorf("update user role: %w", err)
+	}
+
+	if tag.RowsAffected() == 0 {
+		return user.ErrUserNotFound
+	}
+
+	return nil
+}
+
 func (r *Repository) CreateRefreshToken(
 	ctx context.Context,
 	token user.RefreshToken,
