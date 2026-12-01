@@ -126,3 +126,73 @@ def test_list_cu_paginare_si_total(stub):
     assert page1.total == 3
     assert [q.text for q in page1.questions] == ["q0", "q1"]
     assert [q.text for q in page2.questions] == ["q2"]
+
+
+def filtered_request(text: str, tag: str, difficulty: pb.Difficulty) -> pb.CreateQuestionRequest:
+    return pb.CreateQuestionRequest(
+        type=pb.QUESTION_TYPE_SINGLE_CHOICE,
+        text=text,
+        options=[
+            pb.AnswerOption(text="incorect"),
+            pb.AnswerOption(text="corect", is_correct=True),
+        ],
+        difficulty=difficulty,
+        tags=[tag],
+    )
+
+
+def test_list_cu_filtre_individuale(stub):
+    stub.CreateQuestion(
+        filtered_request("Algebra simpla", "mate", pb.DIFFICULTY_EASY),
+        metadata=U1,
+    )
+    stub.CreateQuestion(
+        filtered_request("Istoria numerelor", "istorie", pb.DIFFICULTY_HARD),
+        metadata=U1,
+    )
+
+    by_text = stub.ListQuestions(pb.ListQuestionsRequest(text="algebra"), metadata=U1)
+    by_tag = stub.ListQuestions(pb.ListQuestionsRequest(tag="istorie"), metadata=U1)
+    by_difficulty = stub.ListQuestions(
+        pb.ListQuestionsRequest(difficulty=pb.DIFFICULTY_EASY), metadata=U1
+    )
+
+    assert by_text.total == 1
+    assert [q.text for q in by_text.questions] == ["Algebra simpla"]
+    assert by_tag.total == 1
+    assert [q.text for q in by_tag.questions] == ["Istoria numerelor"]
+    assert by_difficulty.total == 1
+    assert [q.text for q in by_difficulty.questions] == ["Algebra simpla"]
+
+
+def test_list_cu_filtre_combinate_si_paginare(stub):
+    for text in ("Algebra 1", "Algebra 2", "Geometrie"):
+        stub.CreateQuestion(filtered_request(text, "mate", pb.DIFFICULTY_EASY), metadata=U1)
+
+    page1 = stub.ListQuestions(
+        pb.ListQuestionsRequest(
+            text="algebra", tag="mate", difficulty=pb.DIFFICULTY_EASY,
+            page=1, page_size=1,
+        ),
+        metadata=U1,
+    )
+    page2 = stub.ListQuestions(
+        pb.ListQuestionsRequest(
+            text="algebra", tag="mate", difficulty=pb.DIFFICULTY_EASY,
+            page=2, page_size=1,
+        ),
+        metadata=U1,
+    )
+
+    assert page1.total == 2
+    assert [q.text for q in page1.questions] == ["Algebra 1"]
+    assert [q.text for q in page2.questions] == ["Algebra 2"]
+
+
+def test_list_fara_rezultate_returneaza_lista_goala_si_total_zero(stub):
+    stub.CreateQuestion(valid_request("Existenta"), metadata=U1)
+
+    response = stub.ListQuestions(pb.ListQuestionsRequest(text="absent"), metadata=U1)
+
+    assert list(response.questions) == []
+    assert response.total == 0

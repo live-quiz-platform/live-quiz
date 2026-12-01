@@ -137,3 +137,44 @@ def test_list_combina_filtrele_si_paginarea(service):
 
     assert total == 1
     assert [q.id for q in items] == [first.id]
+
+
+def test_list_filtreaza_individual_dupa_text_tag_si_dificultate(service):
+    service.create(
+        "u1",
+        QuestionType.SINGLE_CHOICE,
+        "Algebra simpla",
+        OPTIONS,
+        difficulty=Difficulty.EASY,
+        tags=["mate"],
+    )
+    service.create(
+        "u1",
+        QuestionType.SINGLE_CHOICE,
+        "Istoria numerelor",
+        OPTIONS,
+        difficulty=Difficulty.HARD,
+        tags=["istorie"],
+    )
+
+    text_items, text_total = service.list("u1", 1, 20, text="algebra")
+    tag_items, tag_total = service.list("u1", 1, 20, tag="istorie")
+    difficulty_items, difficulty_total = service.list(
+        "u1", 1, 20, difficulty=Difficulty.EASY
+    )
+
+    assert text_total == 1
+    assert [q.text for q in text_items] == ["Algebra simpla"]
+    assert tag_total == 1
+    assert [q.text for q in tag_items] == ["Istoria numerelor"]
+    assert difficulty_total == 1
+    assert [q.text for q in difficulty_items] == ["Algebra simpla"]
+
+
+def test_list_fara_rezultate_returneaza_lista_goala_si_total_zero(service):
+    create(service)
+
+    items, total = service.list("u1", 1, 20, text="absent")
+
+    assert items == []
+    assert total == 0
