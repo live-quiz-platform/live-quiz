@@ -7,12 +7,14 @@ from quiz_bank.shared.errors import ValidationError
 
 MIN_OPTIONS = 2
 MAX_OPTIONS = 6
+MIN_CORRECT_MULTIPLE = 2
 TRUE_FALSE_TEXTS = ("Adevarat", "Fals")
 
 
 class QuestionType(Enum):
     SINGLE_CHOICE = "SINGLE_CHOICE"
     TRUE_FALSE = "TRUE_FALSE"
+    MULTIPLE_CHOICE = "MULTIPLE_CHOICE"
 
 
 class Difficulty(Enum):
@@ -61,7 +63,12 @@ def _build_options(
 
     if not MIN_OPTIONS <= len(options) <= MAX_OPTIONS:
         errors.append(f"options: trebuie sa existe intre {MIN_OPTIONS} si {MAX_OPTIONS} variante")
-    if correct != 1:
+    if type == QuestionType.MULTIPLE_CHOICE:
+        if correct < MIN_CORRECT_MULTIPLE:
+            errors.append(
+                f"options: trebuie sa existe cel putin {MIN_CORRECT_MULTIPLE} raspunsuri corecte"
+            )
+    elif correct != 1:
         errors.append("options: trebuie sa existe exact un raspuns corect")
     for i, o in enumerate(options):
         if not o.text.strip():
@@ -139,3 +146,20 @@ class Question:
         self.difficulty = difficulty
         self.tags = list(tags or [])
         self.updated_at = _now()
+
+    def score(self, selected_option_ids: set[str]) -> float:
+        """Punctaj pe intrebare, intre 0 si 1.
+
+        Regula: numarul de optiuni corecte bifate / numarul total de optiuni corecte.
+        O optiune gresita bifata nu adauga puncte si nu scade puncte.
+          - toate corecte bifate -> 1.0
+          - nicio corecta bifata -> 0.0
+          - mixt                 -> fractie (ex. 1 din 2 corecte = 0.5)
+        Id-uri care nu apartin intrebarii sunt invalide (ValidationError).
+        Se aplica la fel si la alegere simpla (o singura corecta: 1.0 sau 0.0).
+        """
+        known = {o.id for o in self.options}
+        if not selected_option_ids <= known:
+            raise ValidationError(["selected: contine variante necunoscute"])
+        correct_ids = {o.id for o in self.options if o.is_correct}
+        return len(correct_ids & selected_option_ids) / len(correct_ids)
