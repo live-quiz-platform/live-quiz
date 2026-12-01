@@ -1,3 +1,5 @@
+import json
+
 import grpc
 import pytest
 
@@ -126,3 +128,110 @@ def test_list_cu_paginare_si_total(stub):
     assert page1.total == 3
     assert [q.text for q in page1.questions] == ["q0", "q1"]
     assert [q.text for q in page2.questions] == ["q2"]
+
+
+def test_export_json_contine_intrebarile_ownerului(stub):
+    stub.CreateQuestion(valid_request("2+2?"), metadata=U1)
+    stub.CreateQuestion(valid_request("alta intrebare"), metadata=U2)
+
+    response = stub.ExportQuestions(pb.ExportQuestionsRequest(), metadata=U1)
+    exported = json.loads(response.json)
+
+    assert exported == [
+        {
+            "type": "SINGLE_CHOICE",
+            "text": "2+2?",
+            "options": [
+                {"text": "3", "isCorrect": False},
+                {"text": "4", "isCorrect": True},
+            ],
+            "difficulty": "EASY",
+            "tags": ["mate"],
+        }
+    ]
+
+
+def test_export_json_fara_intrebari_returneaza_array_gol(stub):
+    response = stub.ExportQuestions(pb.ExportQuestionsRequest(), metadata=U1)
+
+    assert json.loads(response.json) == []
+
+
+def test_import_reports_errors_and_continues(stub):
+    payload = json.dumps([
+        {
+            "type": "SINGLE_CHOICE",
+            "text": "Valida",
+            "options": [{"text": "A"}, {"text": "B", "isCorrect": True}],
+            "difficulty": "EASY",
+            "tags": ["mate"],
+        },
+        {
+            "type": "SINGLE_CHOICE",
+            "text": "",
+            "options": [{"text": "A", "isCorrect": True}],
+        },
+    ])
+
+    response = stub.ImportQuestions(pb.ImportQuestionsRequest(json=payload), metadata=U1)
+
+    assert response.imported == 1
+    assert response.errors[0].position == 2
+    assert "text: nu poate fi gol" in response.errors[0].errors
+    assert stub.ListQuestions(pb.ListQuestionsRequest(), metadata=U1).total == 1
+
+
+def test_import_salveaza_validul_si_nu_l_salveaza_pe_invalid(stub):
+    payload = json.dumps([
+        {
+            "type": "SINGLE_CHOICE",
+            "text": "Prima valida",
+            "options": [{"text": "A"}, {"text": "B", "isCorrect": True}],
+            "difficulty": "EASY",
+            "tags": ["mate"],
+        },
+        {
+            "type": "SINGLE_CHOICE",
+            "text": "",
+            "options": [{"text": "X", "isCorrect": True}],
+        },
+        {
+            "type": "TRUE_FALSE",
+            "text": "A doua valida",
+            "options": [{"isCorrect": True}, {}],
+            "difficulty": "MEDIUM",
+            "tags": [],
+        },
+    ])
+
+    response = stub.ImportQuestions(pb.ImportQuestionsRequest(json=payload), metadata=U1)
+
+    assert response.imported == 2
+    assert response.errors[0].position == 2
+    u1_list = stub.ListQuestions(pb.ListQuestionsRequest(), metadata=U1)
+    u2_list = stub.ListQuestions(pb.ListQuestionsRequest(), metadata=U2)
+    assert u1_list.total == 2
+    assert {question.text for question in u1_list.questions} == {
+        "Prima valida",
+        "A doua valida",
+    }
+    assert u2_list.total == 0
+
+
+def test_export_reimport_round_trip_fara_pierderi(stub):
+    created = stub.CreateQuestion(valid_request("2+2?"), metadata=U1).question
+    exported = stub.ExportQuestions(pb.ExportQuestionsRequest(), metadata=U1).json
+
+    stub.DeleteQuestion(pb.DeleteQuestionRequest(id=created.id), metadata=U1)
+    imported = stub.ImportQuestions(pb.ImportQuestionsRequest(json=exported), metadata=U1)
+
+    assert imported.imported == 1
+    assert list(imported.errors) == []
+    restored = stub.ListQuestions(pb.ListQuestionsRequest(), metadata=U1).questions[0]
+    assert restored.type == created.type
+    assert restored.text == created.text
+    assert [(option.text, option.is_correct) for option in restored.options] == [
+        (option.text, option.is_correct) for option in created.options
+    ]
+    assert restored.difficulty == created.difficulty
+    assert list(restored.tags) == list(created.tags)

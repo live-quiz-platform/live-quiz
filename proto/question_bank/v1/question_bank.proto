@@ -82,10 +82,32 @@ message ListQuestionsResponse {
   int32 total = 2;
 }
 
+message ExportQuestionsRequest {}
+
+message ExportQuestionsResponse {
+  string json = 1;
+}
+
+message ImportQuestionError {
+  int32 position = 1;
+  repeated string errors = 2;
+}
+
+message ImportQuestionsRequest {
+  string json = 1;
+}
+
+message ImportQuestionsResponse {
+  int32 imported = 1;
+  repeated ImportQuestionError errors = 2;
+}
+
 service QuestionService {
   rpc CreateQuestion(CreateQuestionRequest) returns (CreateQuestionResponse);
   rpc UpdateQuestion(UpdateQuestionRequest) returns (UpdateQuestionResponse);
   rpc DeleteQuestion(DeleteQuestionRequest) returns (DeleteQuestionResponse);
   rpc GetQuestion(GetQuestionRequest) returns (GetQuestionResponse);
   rpc ListQuestions(ListQuestionsRequest) returns (ListQuestionsResponse);
+  rpc ExportQuestions(ExportQuestionsRequest) returns (ExportQuestionsResponse);
+  rpc ImportQuestions(ImportQuestionsRequest) returns (ImportQuestionsResponse);
 }
