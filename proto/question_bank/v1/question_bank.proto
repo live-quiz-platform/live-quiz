@@ -75,6 +75,9 @@ message GetQuestionResponse {
 message ListQuestionsRequest {
   int32 page = 1;
   int32 page_size = 2;
+  string text = 3;
+  string tag = 4;
+  Difficulty difficulty = 5;
 }
 
 message ListQuestionsResponse {

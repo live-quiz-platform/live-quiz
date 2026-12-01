@@ -21,7 +21,15 @@ class QuestionRepository(Protocol):
 
     def delete(self, question_id: str, owner_id: str) -> bool: ...
 
-    def list(self, owner_id: str, skip: int, limit: int) -> tuple[list[Question], int]: ...
+    def list(
+        self,
+        owner_id: str,
+        skip: int,
+        limit: int,
+        text: str | None = None,
+        tag: str | None = None,
+        difficulty: Difficulty | None = None,
+    ) -> tuple[list[Question], int]: ...
 
 
 class QuestionService:
@@ -65,9 +73,24 @@ class QuestionService:
             raise not_found("intrebarea nu exista")
         return question
 
-    def list(self, owner_id: str, page: int, page_size: int) -> tuple[list[Question], int]:
+    def list(
+        self,
+        owner_id: str,
+        page: int,
+        page_size: int,
+        text: str | None = None,
+        tag: str | None = None,
+        difficulty: Difficulty | None = None,
+    ) -> tuple[list[Question], int]:
         page = max(page, 1)
         if page_size <= 0:
             page_size = DEFAULT_PAGE_SIZE
         page_size = min(page_size, MAX_PAGE_SIZE)
-        return self._repo.list(owner_id, (page - 1) * page_size, page_size)
+        return self._repo.list(
+            owner_id,
+            (page - 1) * page_size,
+            page_size,
+            text=text,
+            tag=tag,
+            difficulty=difficulty,
+        )
