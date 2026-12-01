@@ -88,7 +88,12 @@ class QuestionServicer(pb_grpc.QuestionServiceServicer):
     @translate_errors
     def ListQuestions(self, request, context: grpc.ServicerContext):
         questions, total = self._service.list(
-            identity_from(context).user_id, request.page, request.page_size
+            identity_from(context).user_id,
+            request.page,
+            request.page_size,
+            text=request.text.strip() or None,
+            tag=request.tag.strip() or None,
+            difficulty=DIFFICULTY_FROM_PB.get(request.difficulty),
         )
         return pb.ListQuestionsResponse(
             questions=[question_to_pb(q) for q in questions], total=total

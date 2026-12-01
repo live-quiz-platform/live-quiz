@@ -33,8 +33,23 @@ class InMemoryQuestionRepository:
         del self.items[question_id]
         return True
 
-    def list(self, owner_id: str, skip: int, limit: int) -> tuple[list[Question], int]:
+    def list(
+        self,
+        owner_id: str,
+        skip: int,
+        limit: int,
+        text: str | None = None,
+        tag: str | None = None,
+        difficulty=None,
+    ) -> tuple[list[Question], int]:
         mine = [q for q in self.items.values() if q.owner_id == owner_id]
+        if text:
+            needle = text.strip().lower()
+            mine = [q for q in mine if needle in q.text.lower()] if needle else mine
+        if tag:
+            mine = [q for q in mine if tag in q.tags]
+        if difficulty:
+            mine = [q for q in mine if q.difficulty == difficulty]
         return [copy.deepcopy(q) for q in mine[skip : skip + limit]], len(mine)
 
 

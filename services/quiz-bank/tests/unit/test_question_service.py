@@ -1,7 +1,7 @@
 import pytest
 
 from quiz_bank.questions.application.question_service import QuestionService
-from quiz_bank.questions.domain.question import OptionInput, QuestionType
+from quiz_bank.questions.domain.question import Difficulty, OptionInput, QuestionType
 from quiz_bank.shared.errors import DomainError, ErrorCode, ValidationError
 
 OPTIONS = [OptionInput("3", False), OptionInput("4", True)]
@@ -98,3 +98,42 @@ def test_list_normalizeaza_parametrii_invalizi(service):
     assert len(items) == 1
     items, _ = service.list("u1", page=1, page_size=1000)
     assert len(items) == 1
+
+
+def test_list_combina_filtrele_si_paginarea(service):
+    first = service.create(
+        "u1",
+        QuestionType.SINGLE_CHOICE,
+        "Care este 2+2?",
+        OPTIONS,
+        difficulty=Difficulty.EASY,
+        tags=["matematica", "fundamentals"],
+    )
+    service.create(
+        "u1",
+        QuestionType.SINGLE_CHOICE,
+        "Ce este 2+2?",
+        OPTIONS,
+        difficulty=Difficulty.MEDIUM,
+        tags=["matematica"],
+    )
+    service.create(
+        "u1",
+        QuestionType.SINGLE_CHOICE,
+        "Care este 3+3?",
+        OPTIONS,
+        difficulty=Difficulty.EASY,
+        tags=["matematica"],
+    )
+
+    items, total = service.list(
+        "u1",
+        page=1,
+        page_size=1,
+        text="2+2",
+        tag="matematica",
+        difficulty=Difficulty.EASY,
+    )
+
+    assert total == 1
+    assert [q.id for q in items] == [first.id]
