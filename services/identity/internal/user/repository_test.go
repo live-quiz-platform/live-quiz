@@ -123,25 +123,25 @@ func (r *FakeRepository) RevokeRefreshToken(
 }
 
 func (r *FakeRepository) SetActive(
-    ctx context.Context,
-    userID string,
-    isActive bool,
+	ctx context.Context,
+	userID string,
+	isActive bool,
 ) error {
-    r.setActiveCalled = true
-    r.setActiveUserID = userID
-    r.setActiveValue = isActive
+	r.setActiveCalled = true
+	r.setActiveUserID = userID
+	r.setActiveValue = isActive
 
-    return r.setActiveErr
+	return r.setActiveErr
 }
 
 func (r *FakeRepository) UpdateRole(
-    ctx context.Context,
-    userID string,
-    role string,
+	ctx context.Context,
+	userID string,
+	role string,
 ) error {
-    r.updateRoleCalled = true
-    r.updatedUserID = userID
-    r.updatedRole = role
+	r.updateRoleCalled = true
+	r.updatedUserID = userID
+	r.updatedRole = role
 
-    return r.updateRoleErr
+	return r.updateRoleErr
 }

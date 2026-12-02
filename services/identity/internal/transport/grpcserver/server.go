@@ -234,12 +234,10 @@ func (s *Server) SetUserRole(
 		return nil, status.Error(codes.InvalidArgument, "user_id is required")
 	}
 
-	requesterID, requesterRole, err := requesterFromContext(ctx)
+	_, requesterRole, err := requesterFromContext(ctx)
 	if err != nil {
 		return nil, err
 	}
-
-	_ = requesterID
 
 	err = s.accountManagementService.SetRole(
 		ctx,
