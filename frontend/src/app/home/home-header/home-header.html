@@ -1,0 +1,14 @@
+<header class="home-header">
+  <span class="page-label">Overview</span>
+  <div class="header-actions">
+    @if (user(); as currentUser) {
+      <span class="role-badge"><span aria-hidden="true"></span>{{ roleNames[currentUser.role] }}</span>
+    } @else {
+      <span class="account-status">{{ loading() ? 'Checking session...' : 'Account unavailable' }}</span>
+    }
+    <button class="sign-out-button" type="button" (click)="signOut()" [disabled]="signingOut()">
+      <app-home-icon name="logout" />
+      <span>{{ signingOut() ? 'Signing out...' : 'Sign out' }}</span>
+    </button>
+  </div>
+</header>
