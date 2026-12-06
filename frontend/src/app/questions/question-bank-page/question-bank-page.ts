@@ -10,10 +10,11 @@ import { HomeIcon } from '../../home/home-icon';
 import { getHomeSections } from '../../home/home-navigation';
 import { Question, QuestionDifficulty, QuestionType } from '../question.models';
 import { QuestionService, questionErrorMessage } from '../question.service';
+import { QuestionForm } from '../question-form/question-form';
 
 @Component({
   selector: 'app-question-bank-page',
-  imports: [HomeHeader, HomeSidebar, HomeIcon, RouterLink],
+  imports: [HomeHeader, HomeSidebar, HomeIcon, RouterLink, QuestionForm],
   templateUrl: './question-bank-page.html',
   styleUrl: './question-bank-page.scss'
 })
@@ -23,6 +24,8 @@ export class QuestionBankPage implements OnInit {
   protected readonly accountError = signal('');
   protected readonly loading = signal(false);
   protected readonly listError = signal('');
+  protected readonly showForm = signal(false);
+  protected readonly successMessage = signal('');
   protected readonly questions = signal<Question[]>([]);
   protected readonly total = signal(0);
   protected readonly page = signal(1);
@@ -92,6 +95,17 @@ export class QuestionBankPage implements OnInit {
         if (!this.handleSessionError(error)) this.listError.set(questionErrorMessage(error));
       }
     });
+  }
+
+  protected openForm(): void {
+    this.successMessage.set('');
+    this.showForm.set(true);
+  }
+
+  protected onQuestionCreated(): void {
+    this.showForm.set(false);
+    this.successMessage.set('Question created successfully.');
+    this.loadQuestions(1);
   }
 
   protected optionText(question: Question, index: number): string {

@@ -42,3 +42,5 @@ summary { width: fit-content; color: #235caa; cursor: pointer; }
 @media (max-width: 1050px) { .question-bank-page { grid-template-columns: 196px minmax(0, 1fr); } .bank-content { padding: 26px; } }
 @media (max-width: 760px) { .question-bank-page { grid-template-columns: minmax(0, 1fr); } .bank-content { padding: 22px; } .bank-heading { align-items: flex-start; flex-direction: column; } }
 @media (max-width: 450px) { .question-card { padding: 20px; } .pagination .secondary-button { padding: 10px 15px; } }
+
+.success-message { margin: 0 0 20px; color: #286047; font-size: 13px; line-height: 1.7; }

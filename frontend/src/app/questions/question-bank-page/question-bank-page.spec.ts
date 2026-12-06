@@ -121,4 +121,41 @@ describe('QuestionBankPage', () => {
     expect(sessionStorage.getItem('live-quiz-session')).toBeNull();
     http.expectNone(request => request.url === '/api/questions');
   });
+
+  it('creates a question, shows confirmation and reloads the list', () => {
+    verifyInstructor();
+    http.expectOne('/api/questions?page=1&pageSize=10').flush({ questions: [], total: 0 });
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('.new-question-button')!.click();
+    fixture.detectChanges();
+    const fill = (selector: string, value: string) => {
+      const input = element.querySelector<HTMLInputElement>(selector)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+    fill('#question-text', 'Which number is even?');
+    fill('#option-0', '3');
+    fill('#option-1', '4');
+    element.querySelectorAll<HTMLInputElement>('.correct-radio')[1].click();
+    element.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    http.expectOne('/api/questions').flush(question, { status: 201, statusText: 'Created' });
+    http.expectOne('/api/questions?page=1&pageSize=10').flush({ questions: [question], total: 1 });
+    fixture.detectChanges();
+    expect(element.querySelector('app-question-form')).toBeNull();
+    expect(element.querySelector('.success-message')?.textContent).toBe('Question created successfully.');
+    expect(element.querySelector('.question-card h3')?.textContent).toBe(question.text);
+  });
+
+  it('cancels a new question without sending a request', () => {
+    verifyInstructor();
+    http.expectOne('/api/questions?page=1&pageSize=10').flush({ questions: [], total: 0 });
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('.new-question-button')!.click();
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('.cancel-button')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('app-question-form')).toBeNull();
+    expect(element.textContent).toContain('No questions yet.');
+    http.expectNone('/api/questions');
+  });
 });

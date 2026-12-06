@@ -13,8 +13,12 @@
       } @else {
         <header class="bank-heading">
           <div><p class="eyebrow">YOUR TEACHING SPACE</p><h1 id="bank-title">Question bank</h1><p class="intro">Good questions start here. Keep yours in one place.</p></div>
-          <button class="primary-button new-question-button" type="button" disabled><span aria-hidden="true">+</span> New question</button>
+          @if (!showForm()) { <button class="primary-button new-question-button" type="button" [disabled]="loading()" (click)="openForm()"><span aria-hidden="true">+</span> New question</button> }
         </header>
+        @if (successMessage()) { <p class="success-message" role="status">{{ successMessage() }}</p> }
+        @if (showForm()) {
+          <app-question-form (questionSaved)="onQuestionCreated()" (cancelled)="showForm.set(false)" />
+        } @else {
         @if (loading()) {
           <div class="state-panel" role="status">Loading your questions...</div>
         } @else if (listError()) {
@@ -37,6 +41,7 @@
             </div>
             <nav class="pagination" aria-label="Question pages"><button class="secondary-button previous-page" type="button" [disabled]="page() <= 1" (click)="loadQuestions(page() - 1)">Previous</button><span>Page {{ page() }} of {{ pageCount() }}</span><button class="secondary-button next-page" type="button" [disabled]="page() >= pageCount()" (click)="loadQuestions(page() + 1)">Next</button></nav>
           }
+        }
         }
       }
     </section>

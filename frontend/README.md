@@ -46,6 +46,12 @@ The home page shows navigation from the role verified by `GET /api/me`. Students
 
 Sections are defined in `src/app/home/home-navigation.ts`. A null route keeps the destination visible and disabled, with Coming soon shown. Set a route only after both its frontend screen and required BFF endpoints are available. The home page does not probe unfinished endpoints.
 
+## Question bank
+
+Instructors can open /questions after their role is verified by GET /api/me. The page lists questions using GET /api/questions?page=&pageSize= and creates them with POST /api/questions. Single-choice questions have 2 to 6 distinct options and exactly one correct answer. True-or-false questions have two fixed options. Difficulty and comma-separated tags are optional.
+
+BFF errors remain visible and a failed submission keeps the form values. Editing and deletion remain disabled until TS-09 exposes the required HTTP routes. The current BFF still uses its documented development teacher for quiz-bank calls; per-user ownership must be connected in the BFF before this feature is complete. The existing quiz-bank microservice is written in Python. No backend code is changed here.
+
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
