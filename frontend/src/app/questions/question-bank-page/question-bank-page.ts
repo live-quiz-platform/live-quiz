@@ -1,0 +1,107 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router, RouterLink } from '@angular/router';
+import { finalize, map, of, switchMap } from 'rxjs';
+import { AuthService, AuthUser } from '../../auth/auth.service';
+import { HomeHeader } from '../../home/home-header/home-header';
+import { HomeSidebar } from '../../home/home-sidebar/home-sidebar';
+import { HomeIcon } from '../../home/home-icon';
+import { getHomeSections } from '../../home/home-navigation';
+import { Question, QuestionDifficulty, QuestionType } from '../question.models';
+import { QuestionService, questionErrorMessage } from '../question.service';
+
+@Component({
+  selector: 'app-question-bank-page',
+  imports: [HomeHeader, HomeSidebar, HomeIcon, RouterLink],
+  templateUrl: './question-bank-page.html',
+  styleUrl: './question-bank-page.scss'
+})
+export class QuestionBankPage implements OnInit {
+  protected readonly user = signal<AuthUser | null>(null);
+  protected readonly accountLoading = signal(false);
+  protected readonly accountError = signal('');
+  protected readonly loading = signal(false);
+  protected readonly listError = signal('');
+  protected readonly questions = signal<Question[]>([]);
+  protected readonly total = signal(0);
+  protected readonly page = signal(1);
+  protected readonly requestedPage = signal(1);
+  protected readonly pageSize = 10;
+  protected readonly pageCount = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize)));
+  protected readonly sections = computed(() => {
+    const user = this.user();
+    return user ? getHomeSections(user.role) : [];
+  });
+  protected readonly typeNames: Record<QuestionType, string> = {
+    SINGLE_CHOICE: 'Single choice', TRUE_FALSE: 'True or false'
+  };
+  protected readonly difficultyNames: Record<QuestionDifficulty, string> = {
+    EASY: 'Easy', MEDIUM: 'Medium', HARD: 'Hard'
+  };
+  private readonly auth = inject(AuthService);
+  private readonly questionService = inject(QuestionService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  ngOnInit(): void { this.loadAccount(); }
+
+  protected loadAccount(): void {
+    if (this.accountLoading()) return;
+    this.accountLoading.set(true);
+    this.accountError.set('');
+    this.user.set(null);
+    this.auth.me().pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.accountLoading.set(false))
+    ).subscribe({
+      next: (user) => {
+        this.user.set(user);
+        if (user.role === 'professor') this.loadQuestions(1);
+      },
+      error: (error: HttpErrorResponse) => {
+        if (!this.handleSessionError(error)) {
+          this.accountError.set('Could not verify your account. Please try again.');
+        }
+      }
+    });
+  }
+
+  protected loadQuestions(target = this.requestedPage()): void {
+    if (this.loading() || this.user()?.role !== 'professor') return;
+    this.requestedPage.set(target);
+    this.loading.set(true);
+    this.listError.set('');
+    this.questionService.list(target, this.pageSize).pipe(
+      switchMap((data) => {
+        const lastPage = Math.max(1, Math.ceil(data.total / this.pageSize));
+        return target > lastPage
+          ? this.questionService.list(lastPage, this.pageSize).pipe(map((result) => ({ data: result, page: lastPage })))
+          : of({ data, page: target });
+      }),
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.loading.set(false))
+    ).subscribe({
+      next: ({ data, page }) => {
+        this.questions.set(data.questions);
+        this.total.set(data.total);
+        this.page.set(page);
+        this.requestedPage.set(page);
+      },
+      error: (error: HttpErrorResponse) => {
+        if (!this.handleSessionError(error)) this.listError.set(questionErrorMessage(error));
+      }
+    });
+  }
+
+  protected optionText(question: Question, index: number): string {
+    return question.type === 'TRUE_FALSE' ? (index === 0 ? 'True' : 'False') : question.options[index].text;
+  }
+
+  private handleSessionError(error: HttpErrorResponse): boolean {
+    if (error.status !== 401) return false;
+    this.auth.clearSession();
+    void this.router.navigate(['/login'], { queryParams: { sessionExpired: 'true' } });
+    return true;
+  }
+}

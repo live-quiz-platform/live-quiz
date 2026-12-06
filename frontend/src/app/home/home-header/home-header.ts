@@ -14,6 +14,7 @@ import { HomeIcon } from '../home-icon';
 export class HomeHeader {
   readonly user = input<AuthUser | null>(null);
   readonly loading = input(false);
+  readonly label = input('Overview');
   protected readonly signingOut = signal(false);
   protected readonly roleNames: Record<UserRole, string> = {
     student: 'Student', professor: 'Instructor', administrator: 'Administrator'

@@ -27,6 +27,13 @@ export const routes: Routes = [
     canActivate: [authGuard],
     title: 'Home | Live Quiz'
   },
+  {
+    path: 'questions',
+    loadComponent: () =>
+      import('./questions/question-bank-page/question-bank-page').then((page) => page.QuestionBankPage),
+    canActivate: [authGuard],
+    title: 'Question bank | Live Quiz'
+  },
   { path: 'account', redirectTo: 'home', pathMatch: 'full' },
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: '**', redirectTo: 'login' }

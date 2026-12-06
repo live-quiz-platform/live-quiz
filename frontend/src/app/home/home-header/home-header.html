@@ -1,5 +1,5 @@
 <header class="home-header">
-  <span class="page-label">Overview</span>
+  <span class="page-label">{{ label() }}</span>
   <div class="header-actions">
     @if (user(); as currentUser) {
       <span class="role-badge"><span aria-hidden="true"></span>{{ roleNames[currentUser.role] }}</span>

@@ -1,0 +1,44 @@
+:host { display: block; min-height: 100dvh; }
+.question-bank-page { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100dvh; background: #f2f6fc; color: #102647; }
+.workspace-main { min-width: 0; }
+.bank-content { max-width: 1360px; margin: auto; padding: 32px; }
+.bank-heading { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 32px; }
+.eyebrow { margin: 0 0 12px; color: #42658e; font-size: 11px; font-weight: 650; letter-spacing: 1.8px; }
+h1 { margin: 0; font-size: clamp(29px, 3.2vw, 40px); font-weight: 650; letter-spacing: -1.3px; }
+.intro { margin: 14px 0 0; color: #526785; font-size: 14px; line-height: 1.7; }
+.primary-button, .secondary-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 11px 22px; border: 1px solid #a9bfda; border-radius: 999px; background: transparent; color: #164884; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.primary-button { flex: 0 0 auto; border-color: #235caa; background: #235caa; color: #fff; }
+.primary-button:hover:not(:disabled) { background: #164884; }
+.secondary-button:hover:not(:disabled) { background: #e6effc; }
+button:disabled { opacity: .6; cursor: not-allowed; }
+.state-panel { padding: 32px; border: 1px solid #d6e5f4; border-radius: 22px; background: #fbfdff; font-size: 14px; line-height: 1.7; }
+.state-panel > p { color: #526785; }
+.state-panel [role=alert] { color: var(--error-color); }
+.empty-state { padding: 56px 24px; text-align: center; }
+.empty-state app-home-icon { width: 36px; height: 36px; margin-bottom: 12px; color: #235caa; }
+h2 { margin: 0; font-size: 18px; font-weight: 650; }
+.empty-state p { margin-bottom: 0; }
+.list-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.question-count { margin: 0; color: #526785; font-size: 13px; }
+.question-list { display: grid; gap: 16px; }
+.question-card { min-width: 0; padding: 24px; border: 1px solid #d6e5f4; border-radius: 22px; background: #fbfdff; overflow-wrap: anywhere; }
+.question-topline, .tag-list { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.question-number { display: grid; place-items: center; min-width: 30px; height: 30px; margin-right: 4px; border-radius: 9px; background: #e5effc; color: #235caa; font-size: 12px; font-weight: 600; }
+.type-badge, .difficulty-badge, .tag-list li { padding: 5px 10px; border-radius: 999px; background: #edf3fa; color: #42658e; font-size: 11px; }
+.difficulty-badge { background: #eaf3ed; color: #326147; }
+h3 { margin: 17px 0 0; font-size: 17px; font-weight: 600; line-height: 1.6; white-space: pre-wrap; }
+.tag-list { margin: 14px 0 0; padding: 0; list-style: none; }
+.tag-list li { background: #f0f3f8; }
+details { margin-top: 20px; font-size: 13px; }
+summary { width: fit-content; color: #235caa; cursor: pointer; }
+.answer-list { display: grid; gap: 10px; padding-left: 22px; color: #526785; }
+.answer-list li > span:first-child { white-space: pre-wrap; }
+.correct-answer { margin-left: 10px; color: #286047; font-size: 11px; font-weight: 600; }
+.question-actions { display: flex; gap: 18px; justify-content: flex-end; margin-top: 18px; }
+.question-actions button { padding: 4px; border: 0; background: transparent; color: #526785; font-size: 12px; }
+.pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; font-size: 12px; color: #526785; }
+.skip-link { position: absolute; z-index: 5; top: 8px; left: 8px; padding: 12px 18px; background: #fff; color: #103d7d; transform: translateY(-160%); }
+.skip-link:focus { transform: translateY(0); }
+@media (max-width: 1050px) { .question-bank-page { grid-template-columns: 196px minmax(0, 1fr); } .bank-content { padding: 26px; } }
+@media (max-width: 760px) { .question-bank-page { grid-template-columns: minmax(0, 1fr); } .bank-content { padding: 22px; } .bank-heading { align-items: flex-start; flex-direction: column; } }
+@media (max-width: 450px) { .question-card { padding: 20px; } .pagination .secondary-button { padding: 10px 15px; } }
