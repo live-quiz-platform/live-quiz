@@ -21,12 +21,13 @@ export const routes: Routes = [
     title: 'Sign Up | Live Quiz'
   },
   {
-    path: 'account',
+    path: 'home',
     loadComponent: () =>
-      import('./auth/account-page/account-page').then((page) => page.AccountPage),
+      import('./home/home-page/home-page').then((page) => page.HomePage),
     canActivate: [authGuard],
-    title: 'Your account | Live Quiz'
+    title: 'Home | Live Quiz'
   },
+  { path: 'account', redirectTo: 'home', pathMatch: 'full' },
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: '**', redirectTo: 'login' }
 ];

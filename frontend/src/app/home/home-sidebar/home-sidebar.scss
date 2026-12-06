@@ -1,0 +1,20 @@
+:host { display: block; min-width: 0; background: #0c2d58; }
+.home-sidebar { position: sticky; top: 0; display: flex; flex-direction: column; min-height: 100dvh; padding: 30px 20px; color: #d5e4f9; }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: #fff; font-size: 22px; font-weight: 700; letter-spacing: -.8px; text-decoration: none; white-space: nowrap; }
+.brand-mark { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #eaf3ff; color: #0c2d58; font-size: 24px; }
+.brand-mark > span { position: absolute; right: -2px; bottom: -2px; width: 9px; height: 9px; border: 2px solid #0c2d58; border-radius: 50%; background: #81afe6; }
+.brand-period { color: #98bded; }
+.navigation-label { margin: 44px 12px 14px; color: #a4bbda; font-size: 11px; font-weight: 600; letter-spacing: 1.2px; }
+.navigation { display: grid; gap: 8px; }
+.home-link { display: flex; align-items: center; gap: 11px; min-height: 44px; padding: 12px 14px; border-radius: 12px; background: #274c7a; color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; }
+.home-link app-home-icon { width: 18px; height: 18px; }
+.sidebar-footer { margin-top: auto; padding: 60px 12px 0; }
+.footer-mark { display: block; margin-bottom: 12px; color: #aacafa; font-size: 40px; font-weight: 650; letter-spacing: -3px; }
+.sidebar-footer p { margin: 0; color: #dce9fc; font-size: 12px; }
+.sidebar-footer > span:last-child { display: block; margin-top: 6px; color: #9eb7d8; font-size: 11px; }
+@media (max-width: 760px) {
+  .home-sidebar { position: static; min-height: auto; padding: 24px 22px; }
+  .navigation-label, .sidebar-footer { display: none; }
+  .navigation { margin-top: 22px; }
+  .home-link { width: fit-content; }
+}

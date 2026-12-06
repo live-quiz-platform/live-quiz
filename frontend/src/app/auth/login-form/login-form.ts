@@ -94,7 +94,7 @@ export class LoginForm {
         this.passwordVisible.set(false);
         this.passwordFocused = false;
         this.updatePasswordState();
-        void this.router.navigate(['/account']);
+        void this.router.navigate(['/home']);
       },
       error: (error: HttpErrorResponse) => this.errorMessage.set(this.getErrorMessage(error))
     });

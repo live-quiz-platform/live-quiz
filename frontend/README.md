@@ -28,7 +28,7 @@ For a production deployment, route `/api` to the BFF on the same origin as the f
 
 ## Authentication
 
-Sign in calls `POST /api/auth/login`, then opens `/account`. The account page checks `GET /api/me` before showing the success message and user role. Password reset is still frontend-only.
+Sign in calls `POST /api/auth/login`, then opens `/home`. The home page checks `GET /api/me` before showing the success message and user role. Password reset is still frontend-only.
 
 The session is kept in browser sessionStorage for the current tab. A page reload restores it and verifies it through the BFF. Tokens are returned in JSON by the current backend contract, rather than HttpOnly cookies.
 
@@ -37,6 +37,8 @@ The HTTP interceptor sends the access token only to relative `/api/` routes. It 
 The root local `.env` needs `IDENTITY_JWT_SECRET` (at least 32 characters), `IDENTITY_JWT_EXPIRATION_MINUTES` and `IDENTITY_REFRESH_TOKEN_EXPIRATION_DAYS`. Identity and BFF use the same secret through Docker Compose. The secret stays on the backend.
 
 See the [BFF contract](../services/bff/CONTRACT.md) for request and response details.
+
+The previous `/account` address redirects to `/home`. The home page uses a sidebar and a shared header with the verified role and Sign out.
 
 ## Code scaffolding
 

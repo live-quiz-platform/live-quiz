@@ -1,0 +1,20 @@
+<main class="home-page">
+  <a class="skip-link" href="#home-content">Skip to content</a>
+  <app-home-sidebar />
+  <div class="home-main">
+    <app-home-header [user]="user()" [loading]="loading()" />
+    <section class="home-content" id="home-content" aria-labelledby="home-title" [attr.aria-busy]="loading()">
+      @if (loading()) {
+        <div class="account-state"><p class="eyebrow">YOUR ACCOUNT</p><h1 id="home-title">One moment...</h1><p role="status">Checking your session.</p></div>
+      } @else if (errorMessage()) {
+        <div class="account-state"><p class="eyebrow">YOUR ACCOUNT</p><h1 id="home-title">Let's try again.</h1><p class="account-error" role="alert">{{ errorMessage() }}</p><button class="retry-button" type="button" (click)="loadUser()">Try again</button></div>
+      } @else if (user()) {
+        <section class="welcome-banner">
+          <div class="welcome-copy"><p class="eyebrow">YOUR LEARNING SPACE</p><h1 id="home-title">A little curiosity.<br>A lot to discover.</h1><p class="welcome-description">Your learning community, together in one place.</p></div>
+          <span class="welcome-symbol" aria-hidden="true">✦</span>
+        </section>
+        <p class="sign-in-confirmation" role="status">You have successfully signed in.</p>
+      }
+    </section>
+  </div>
+</main>
