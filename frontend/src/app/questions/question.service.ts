@@ -1,0 +1,40 @@
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { CreateQuestionRequest, Question, QuestionList } from './question.models';
+
+@Injectable({ providedIn: 'root' })
+export class QuestionService {
+  private readonly http = inject(HttpClient);
+
+  list(page = 1, pageSize = 10): Observable<QuestionList> {
+    const params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    return this.http.get<QuestionList>('/api/questions', { params, timeout: 15000 });
+  }
+
+  create(question: CreateQuestionRequest): Observable<Question> {
+    return this.http.post<Question>('/api/questions', question, { timeout: 15000 });
+  }
+}
+
+export function questionErrorMessage(error: unknown): string {
+  if (!(error instanceof HttpErrorResponse)) {
+    return 'Something went wrong. Please try again.';
+  }
+  if ([400, 403, 404].includes(error.status)) {
+    const message: unknown = error.error?.message;
+    if (typeof message === 'string' && message.trim()) return message;
+    if (Array.isArray(message)) {
+      const messages = message.filter((item): item is string => typeof item === 'string' && !!item.trim());
+      if (messages.length) return messages.join(' ');
+    }
+    if (error.status === 403) return 'You do not have permission to access these questions.';
+    if (error.status === 404) return 'The requested question could not be found.';
+    return 'Check the question details and try again.';
+  }
+  if (error.status === 401) return 'Your session has expired. Please sign in again.';
+  if ([0, 502, 503, 504].includes(error.status)) {
+    return 'The question bank is unavailable. Please try again.';
+  }
+  return 'Could not complete the request. Please try again.';
+}
