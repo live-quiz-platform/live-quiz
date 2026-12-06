@@ -29,3 +29,22 @@ h1 { margin: 0; font-size: clamp(29px, 3.2vw, 42px); font-weight: 650; line-heig
   .welcome-symbol { display: none; }
   .account-state { padding: 28px 24px; }
 }
+
+.workspace-sections { margin-top: 30px; }
+.workspace-sections h2 { margin: 0 0 17px; font-size: 18px; font-weight: 650; letter-spacing: -.4px; }
+.section-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.section-card { display: flex; flex-direction: column; min-width: 0; min-height: 205px; padding: 25px; border: 1px solid #d6e5f4; border-radius: 22px; background: #fbfdff; box-shadow: 0 8px 24px rgba(8,43,92,.03); }
+.section-card:last-child:nth-child(odd) { grid-column: span 2; }
+.section-icon { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; margin-bottom: 20px; border-radius: 13px; background: #e5effc; color: #235caa; }
+.section-icon app-home-icon { width: 22px; height: 22px; }
+.section-card h3 { margin: 0; font-size: 18px; font-weight: 650; line-height: 1.25; letter-spacing: -.4px; }
+.section-card > p { margin: 11px 0 0; color: #526785; font-size: 13px; line-height: 1.65; }
+.section-button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin-top: auto; padding: 23px 0 0; border: 0; background: transparent; color: #596c83; font-size: 12px; text-align: left; text-decoration: none; cursor: not-allowed; }
+.section-button app-home-icon { width: 14px; height: 14px; }
+.section-link { color: #235caa; font-weight: 600; cursor: pointer; }
+.section-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 540px) {
+  .section-grid { grid-template-columns: minmax(0, 1fr); gap: 15px; }
+  .section-card { min-height: 195px; padding: 24px; }
+  .section-card:last-child:nth-child(odd) { grid-column: auto; }
+}

@@ -40,6 +40,12 @@ See the [BFF contract](../services/bff/CONTRACT.md) for request and response det
 
 The previous `/account` address redirects to `/home`. The home page uses a sidebar and a shared header with the verified role and Sign out.
 
+## Home navigation
+
+The home page shows navigation from the role verified by `GET /api/me`. Students see Groups, Live session and Statistics. Instructors also see Question bank and Quizzes. Administrators see Manage accounts.
+
+Sections are defined in `src/app/home/home-navigation.ts`. A null route keeps the destination visible and disabled, with Coming soon shown. Set a route only after both its frontend screen and required BFF endpoints are available. The home page does not probe unfinished endpoints.
+
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:

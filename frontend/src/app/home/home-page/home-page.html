@@ -1,6 +1,6 @@
 <main class="home-page">
   <a class="skip-link" href="#home-content">Skip to content</a>
-  <app-home-sidebar />
+  <app-home-sidebar [sections]="sections()" />
   <div class="home-main">
     <app-home-header [user]="user()" [loading]="loading()" />
     <section class="home-content" id="home-content" aria-labelledby="home-title" [attr.aria-busy]="loading()">
@@ -10,10 +10,27 @@
         <div class="account-state"><p class="eyebrow">YOUR ACCOUNT</p><h1 id="home-title">Let's try again.</h1><p class="account-error" role="alert">{{ errorMessage() }}</p><button class="retry-button" type="button" (click)="loadUser()">Try again</button></div>
       } @else if (user()) {
         <section class="welcome-banner">
-          <div class="welcome-copy"><p class="eyebrow">YOUR LEARNING SPACE</p><h1 id="home-title">A little curiosity.<br>A lot to discover.</h1><p class="welcome-description">Your learning community, together in one place.</p></div>
+          <div class="welcome-copy"><p class="eyebrow">{{ intro().eyebrow }}</p><h1 id="home-title">{{ intro().title }}</h1><p class="welcome-description">{{ intro().description }}</p></div>
           <span class="welcome-symbol" aria-hidden="true">✦</span>
         </section>
         <p class="sign-in-confirmation" role="status">You have successfully signed in.</p>
+        <section class="workspace-sections" aria-labelledby="workspace-title">
+          <h2 id="workspace-title">Your workspace</h2>
+          <div class="section-grid">
+            @for (section of sections(); track section.id) {
+              <article class="section-card" [attr.data-section]="section.id" [attr.aria-labelledby]="'section-' + section.id">
+                <span class="section-icon"><app-home-icon [name]="section.icon" /></span>
+                <h3 [id]="'section-' + section.id">{{ section.title }}</h3>
+                <p>{{ section.description }}</p>
+                @if (section.route) {
+                  <a class="section-button section-link" [routerLink]="section.route"><span>Open {{ section.title }}</span><app-home-icon name="arrow" /></a>
+                } @else {
+                  <button class="section-button" type="button" disabled [attr.aria-label]="section.title + ', coming soon'"><span>Coming soon</span><app-home-icon name="lock" /></button>
+                }
+              </article>
+            }
+          </div>
+        </section>
       }
     </section>
   </div>

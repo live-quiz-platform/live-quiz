@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HomeIcon } from '../home-icon';
+import { HomeSection } from '../home-navigation';
 
 @Component({
   selector: 'app-home-sidebar',
@@ -8,4 +9,6 @@ import { HomeIcon } from '../home-icon';
   templateUrl: './home-sidebar.html',
   styleUrl: './home-sidebar.scss'
 })
-export class HomeSidebar {}
+export class HomeSidebar {
+  readonly sections = input<readonly HomeSection[]>([]);
+}

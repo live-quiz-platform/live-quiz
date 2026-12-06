@@ -18,3 +18,31 @@
   .navigation { margin-top: 22px; }
   .home-link { width: fit-content; }
 }
+
+.reserved-link, .section-navigation-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #b6c8e2;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+  text-decoration: none;
+}
+.reserved-link { cursor: not-allowed; }
+.reserved-link > span, .section-navigation-link > span { min-width: 0; flex: 1; }
+.reserved-link app-home-icon, .section-navigation-link app-home-icon { width: 18px; height: 18px; }
+.reserved-link app-home-icon.nav-lock { width: 13px; height: 13px; margin-left: auto; color: #92acce; }
+.section-navigation-link { color: #e4edfc; }
+.section-navigation-link:hover { background: #1c406d; }
+@media (max-width: 760px) {
+  .navigation { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .reserved-link, .section-navigation-link { padding: 9px 10px; font-size: 12px; }
+  .reserved-link app-home-icon.nav-lock { display: none; }
+}

@@ -1,7 +1,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { authInterceptor } from '../../auth/auth.interceptor';
 import { HomePage } from './home-page';
 
@@ -47,5 +47,36 @@ describe('HomePage', () => {
     fixture.detectChanges();
     expect(element.querySelector('.role-badge')?.textContent).toContain('Instructor');
     expect(element.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it.each([
+    {role:'student', expected:['groups','session','statistics']},
+    {role:'professor', expected:['questions','quizzes','groups','session','statistics']},
+    {role:'administrator', expected:['accounts']}
+  ])('shows only the $role destinations from the verified role', ({role,expected}) => {
+    expect(element.querySelectorAll('.section-card').length).toBe(0);
+    expect(element.querySelectorAll('.reserved-link').length).toBe(0);
+    http.expectOne('/api/me').flush({userId:'user-1',role});
+    fixture.detectChanges();
+    const cardIds = [...element.querySelectorAll('.section-card')].map(card => card.getAttribute('data-section'));
+    const navIds = [...element.querySelectorAll('.reserved-link')].map(link => link.getAttribute('data-section'));
+    expect(cardIds).toEqual(expected);
+    expect(navIds).toEqual(expected);
+  });
+
+  it('keeps destinations without implemented routes disabled without making extra API calls', () => {
+    http.expectOne('/api/me').flush({userId:'user-1',role:'professor'});
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    vi.spyOn(router,'navigateByUrl').mockResolvedValue(true);
+    const buttons = [...element.querySelectorAll<HTMLButtonElement>('.reserved-link, .section-button')];
+    expect(buttons.length).toBe(10);
+    for (const button of buttons) {
+      expect(button.disabled).toBe(true);
+      expect(button.getAttribute('aria-label')).toContain('coming soon');
+      button.click();
+    }
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+    http.expectNone(request => request.url !== '/api/me');
   });
 });
