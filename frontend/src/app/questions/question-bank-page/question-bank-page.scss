@@ -47,3 +47,6 @@ summary { width: fit-content; color: #235caa; cursor: pointer; }
 
 .question-actions .edit-question { color: #235caa; cursor: pointer; }
 .edit-question:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.question-actions .delete-question { color: #a93747; cursor: pointer; }
+.delete-question:hover { text-decoration: underline; text-underline-offset: 3px; }

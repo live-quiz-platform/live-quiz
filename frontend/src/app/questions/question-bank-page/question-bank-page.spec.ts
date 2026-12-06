@@ -9,6 +9,20 @@ describe('QuestionBankPage', () => {
   let fixture: ComponentFixture<QuestionBankPage>;
   let element: HTMLElement;
   let http: HttpTestingController;
+  const dialogPrototype = HTMLDialogElement.prototype;
+  const originalShowModal = Object.getOwnPropertyDescriptor(dialogPrototype, 'showModal');
+  const originalClose = Object.getOwnPropertyDescriptor(dialogPrototype, 'close');
+  beforeEach(() => {
+    Object.defineProperty(dialogPrototype, 'showModal', { configurable: true, value: function(this: HTMLDialogElement) { this.open = true; } });
+    Object.defineProperty(dialogPrototype, 'close', { configurable: true, value: function(this: HTMLDialogElement) { this.open = false; } });
+  });
+  afterEach(() => {
+    fixture?.destroy();
+    if (originalShowModal) Object.defineProperty(dialogPrototype, 'showModal', originalShowModal);
+    else Reflect.deleteProperty(dialogPrototype, 'showModal');
+    if (originalClose) Object.defineProperty(dialogPrototype, 'close', originalClose);
+    else Reflect.deleteProperty(dialogPrototype, 'close');
+  });
   const question = { id: 'q1', ownerId: 'teacher-1', type: 'SINGLE_CHOICE', text: 'Which number is even?', difficulty: 'EASY', tags: ['math'], options: [{ id: 'a', text: '3', isCorrect: false }, { id: 'b', text: '4', isCorrect: true }] };
 
   beforeEach(async () => {
@@ -198,5 +212,21 @@ describe('QuestionBankPage', () => {
     http.expectOne('/api/questions?page=1&pageSize=10').flush({ questions: [question], total: 1 });
     fixture.detectChanges();
     expect(element.querySelector('.success-message')?.textContent).toBe('Question created successfully.');
+  });
+
+  it('opens deletion confirmation and cancels without changing the list or calling a mutation endpoint', () => {
+    verifyInstructor();
+    http.expectOne('/api/questions?page=1&pageSize=10').flush({ questions: [question], total: 1 });
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('.delete-question')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('.question-preview')?.textContent).toContain(question.text);
+    expect(element.querySelector<HTMLButtonElement>('.delete-button')!.disabled).toBe(true);
+    element.querySelector<HTMLButtonElement>('app-delete-question-dialog .cancel-button')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('app-delete-question-dialog')).toBeNull();
+    expect(element.querySelector('.question-card h3')?.textContent).toBe(question.text);
+    expect(element.querySelector('.question-count')?.textContent).toContain('1 question');
+    http.expectNone(request => request.url.startsWith('/api/questions'));
   });
 });

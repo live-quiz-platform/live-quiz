@@ -11,10 +11,11 @@ import { getHomeSections } from '../../home/home-navigation';
 import { CreateQuestionRequest, Question, QuestionDifficulty, QuestionType } from '../question.models';
 import { QuestionService, questionErrorMessage } from '../question.service';
 import { QuestionForm } from '../question-form/question-form';
+import { DeleteQuestionDialog } from '../delete-question-dialog/delete-question-dialog';
 
 @Component({
   selector: 'app-question-bank-page',
-  imports: [HomeHeader, HomeSidebar, HomeIcon, RouterLink, QuestionForm],
+  imports: [HomeHeader, HomeSidebar, HomeIcon, RouterLink, QuestionForm, DeleteQuestionDialog],
   templateUrl: './question-bank-page.html',
   styleUrl: './question-bank-page.scss'
 })
@@ -26,6 +27,7 @@ export class QuestionBankPage implements OnInit {
   protected readonly listError = signal('');
   protected readonly showForm = signal(false);
   protected readonly editingQuestion = signal<Question | null>(null);
+  protected readonly questionToDelete = signal<Question | null>(null);
   protected readonly savingQuestion = signal(false);
   protected readonly formError = signal('');
   protected readonly successMessage = signal('');

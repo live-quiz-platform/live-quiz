@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 
-export type HomeIconName = 'home' | 'groups' | 'session' | 'statistics' | 'questions' | 'quizzes' | 'accounts' | 'logout' | 'lock' | 'arrow';
+export type HomeIconName = 'home' | 'groups' | 'session' | 'statistics' | 'questions' | 'quizzes' | 'accounts' | 'logout' | 'lock' | 'arrow' | 'trash';
 
 @Component({
   selector: 'app-home-icon',
@@ -17,6 +17,7 @@ export type HomeIconName = 'home' | 'groups' | 'session' | 'statistics' | 'quest
         @case ('accounts') { <circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/> }
         @case ('logout') { <path d="M9 4H4v16h5M9 12h12m-5-5 5 5-5 5"/> }
         @case ('lock') { <rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/> }
+        @case ('trash') { <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/> }
         @case ('arrow') { <path d="M4 12h16m-6-6 6 6-6 6"/> }
       }
     </svg>
