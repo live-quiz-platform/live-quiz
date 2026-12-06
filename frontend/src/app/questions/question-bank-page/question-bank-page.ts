@@ -8,7 +8,7 @@ import { HomeHeader } from '../../home/home-header/home-header';
 import { HomeSidebar } from '../../home/home-sidebar/home-sidebar';
 import { HomeIcon } from '../../home/home-icon';
 import { getHomeSections } from '../../home/home-navigation';
-import { Question, QuestionDifficulty, QuestionType } from '../question.models';
+import { CreateQuestionRequest, Question, QuestionDifficulty, QuestionType } from '../question.models';
 import { QuestionService, questionErrorMessage } from '../question.service';
 import { QuestionForm } from '../question-form/question-form';
 
@@ -25,6 +25,9 @@ export class QuestionBankPage implements OnInit {
   protected readonly loading = signal(false);
   protected readonly listError = signal('');
   protected readonly showForm = signal(false);
+  protected readonly editingQuestion = signal<Question | null>(null);
+  protected readonly savingQuestion = signal(false);
+  protected readonly formError = signal('');
   protected readonly successMessage = signal('');
   protected readonly questions = signal<Question[]>([]);
   protected readonly total = signal(0);
@@ -97,15 +100,39 @@ export class QuestionBankPage implements OnInit {
     });
   }
 
-  protected openForm(): void {
+  protected openForm(question: Question | null = null): void {
+    if (this.savingQuestion() || this.loading() || this.user()?.role !== 'professor') return;
     this.successMessage.set('');
+    this.formError.set('');
+    this.editingQuestion.set(question);
     this.showForm.set(true);
   }
 
-  protected onQuestionCreated(): void {
+  protected cancelForm(): void {
+    if (this.savingQuestion()) return;
     this.showForm.set(false);
-    this.successMessage.set('Question created successfully.');
-    this.loadQuestions(1);
+    this.editingQuestion.set(null);
+    this.formError.set('');
+  }
+
+  protected createQuestion(question: CreateQuestionRequest): void {
+    if (this.savingQuestion() || this.editingQuestion() || !this.showForm() || this.user()?.role !== 'professor') return;
+    this.savingQuestion.set(true);
+    this.formError.set('');
+    this.questionService.create(question).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.savingQuestion.set(false))
+    ).subscribe({
+      next: () => {
+        this.showForm.set(false);
+        this.editingQuestion.set(null);
+        this.successMessage.set('Question created successfully.');
+        this.loadQuestions(1);
+      },
+      error: (error: HttpErrorResponse) => {
+        if (!this.handleSessionError(error)) this.formError.set(questionErrorMessage(error));
+      }
+    });
   }
 
   protected optionText(question: Question, index: number): string {

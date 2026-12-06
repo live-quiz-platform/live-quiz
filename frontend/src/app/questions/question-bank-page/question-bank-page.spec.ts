@@ -92,15 +92,24 @@ describe('QuestionBankPage', () => {
     expect(element.querySelector('[role="alert"]')).toBeNull();
   });
 
-  it('keeps unavailable editing and deletion disabled', () => {
+  it('opens an existing question for review without sending an update or a new creation request', () => {
     verifyInstructor();
     http.expectOne('/api/questions?page=1&pageSize=10').flush({ questions: [question], total: 1 });
     fixture.detectChanges();
-    for (const button of element.querySelectorAll<HTMLButtonElement>('.question-actions button')) {
-      expect(button.disabled).toBe(true);
-      button.click();
-    }
-    http.expectNone(request => request.url.startsWith('/api/questions/'));
+    element.querySelector<HTMLButtonElement>('.edit-question')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('#editor-title')?.textContent).toBe('Edit question');
+    const text = element.querySelector<HTMLTextAreaElement>('#question-text')!;
+    expect(text.value).toBe(question.text);
+    text.value = 'An unsaved edit';
+    text.dispatchEvent(new Event('input'));
+    element.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    expect(element.querySelector<HTMLButtonElement>('.save-button')!.disabled).toBe(true);
+    http.expectNone(request => request.url.startsWith('/api/questions'));
+    element.querySelector<HTMLButtonElement>('.cancel-button')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('.question-card h3')?.textContent).toBe(question.text);
+    expect(element.querySelector('[role="alert"]')).toBeNull();
   });
 
   it('allows retrying account verification without requesting questions too early', () => {
@@ -157,5 +166,37 @@ describe('QuestionBankPage', () => {
     expect(element.querySelector('app-question-form')).toBeNull();
     expect(element.textContent).toContain('No questions yet.');
     http.expectNone('/api/questions');
+  });
+
+  it.each([400, 403, 404])('preserves the form and allows retrying creation after BFF status %s', (status) => {
+    verifyInstructor();
+    http.expectOne('/api/questions?page=1&pageSize=10').flush({ questions: [], total: 0 });
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('.new-question-button')!.click();
+    fixture.detectChanges();
+    for (const [selector, value] of [['#question-text', 'Original draft'], ['#option-0', 'A'], ['#option-1', 'B']]) {
+      const input = element.querySelector<HTMLInputElement>(selector)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+    element.querySelector<HTMLInputElement>('.correct-radio')!.click();
+    const form = element.querySelector('form')!;
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    const request = http.expectOne('/api/questions');
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    http.expectNone('/api/questions');
+    fixture.detectChanges();
+    expect(element.querySelector<HTMLButtonElement>('.cancel-button')!.disabled).toBe(true);
+    request.flush({ message: 'Please correct this question.' }, { status, statusText: 'Rejected' });
+    fixture.detectChanges();
+    expect(element.querySelector('[role="alert"]')?.textContent).toBe('Please correct this question.');
+    expect(element.querySelector<HTMLTextAreaElement>('#question-text')!.value).toBe('Original draft');
+    expect(element.querySelector<HTMLInputElement>('.correct-radio')!.checked).toBe(true);
+    expect(element.querySelector<HTMLButtonElement>('.save-button')!.disabled).toBe(false);
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    http.expectOne('/api/questions').flush(question, { status: 201, statusText: 'Created' });
+    http.expectOne('/api/questions?page=1&pageSize=10').flush({ questions: [question], total: 1 });
+    fixture.detectChanges();
+    expect(element.querySelector('.success-message')?.textContent).toBe('Question created successfully.');
   });
 });

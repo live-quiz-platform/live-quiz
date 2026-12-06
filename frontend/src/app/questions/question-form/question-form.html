@@ -1,5 +1,5 @@
 <section class="question-editor" aria-labelledby="editor-title">
-  <div class="editor-heading"><h2 id="editor-title">New question</h2><p>Write a question and choose one correct answer.</p></div>
+  <div class="editor-heading"><h2 id="editor-title">{{ question() ? 'Edit question' : 'New question' }}</h2><p>{{ question() ? 'Review your question and answer options.' : 'Write a question and choose one correct answer.' }}</p></div>
   <form [formGroup]="form" (ngSubmit)="submit()" novalidate [attr.aria-busy]="saving()">
     <fieldset [disabled]="saving()">
       <div class="form-row">
@@ -22,7 +22,8 @@
       @if (form.controls.type.value === 'SINGLE_CHOICE') { <button class="add-option" type="button" [disabled]="form.controls.options.length >= 6" (click)="addOption()">+ Add option</button> }
       <div class="field tags-field"><label for="question-tags">Tags <span>(optional)</span></label><input id="question-tags" formControlName="tags" placeholder="e.g. mathematics, seminar 1" aria-describedby="tags-hint" /><p class="field-hint" id="tags-hint">Separate tags with commas.</p></div>
     </fieldset>
+    @if (!canSave()) { <p class="availability-note" role="status">Saving changes will be available soon.</p> }
     @if (errorMessage()) { <p class="request-error" role="alert">{{ errorMessage() }}</p> }
-    <div class="form-actions"><button class="cancel-button" type="button" [disabled]="saving()" (click)="cancelled.emit()">Cancel</button><button class="save-button" type="submit" [disabled]="saving()">{{ saving() ? 'Creating...' : 'Create question' }}</button></div>
+    <div class="form-actions"><button class="cancel-button" type="button" [disabled]="saving()" (click)="cancelled.emit()">Cancel</button><button class="save-button" type="submit" [disabled]="saving() || !canSave()">{{ saving() ? (question() ? 'Saving...' : 'Creating...') : (question() ? 'Save changes' : 'Create question') }}</button></div>
   </form>
 </section>

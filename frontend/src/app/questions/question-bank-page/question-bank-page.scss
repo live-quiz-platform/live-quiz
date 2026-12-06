@@ -44,3 +44,6 @@ summary { width: fit-content; color: #235caa; cursor: pointer; }
 @media (max-width: 450px) { .question-card { padding: 20px; } .pagination .secondary-button { padding: 10px 15px; } }
 
 .success-message { margin: 0 0 20px; color: #286047; font-size: 13px; line-height: 1.7; }
+
+.question-actions .edit-question { color: #235caa; cursor: pointer; }
+.edit-question:hover { text-decoration: underline; text-underline-offset: 3px; }

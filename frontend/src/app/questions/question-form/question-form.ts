@@ -1,12 +1,7 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { AfterViewInit, Component, DestroyRef, ElementRef, inject, output, signal, viewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, inject, input, OnInit, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
-import { finalize } from 'rxjs';
-import { AuthService } from '../../auth/auth.service';
 import { CreateQuestionRequest, Question, QuestionDifficulty, QuestionType } from '../question.models';
-import { QuestionService, questionErrorMessage } from '../question.service';
 
 function requiredText(control: AbstractControl): ValidationErrors | null {
   return typeof control.value === 'string' && control.value.trim() ? null : { required: true };
@@ -25,17 +20,15 @@ function distinctOptions(control: AbstractControl): ValidationErrors | null {
   templateUrl: './question-form.html',
   styleUrl: './question-form.scss'
 })
-export class QuestionForm implements AfterViewInit {
-  readonly questionSaved = output<Question>();
+export class QuestionForm implements OnInit, AfterViewInit {
+  readonly question = input<Question | null>(null);
+  readonly saving = input(false);
+  readonly canSave = input(true);
+  readonly errorMessage = input('');
+  readonly saveQuestion = output<CreateQuestionRequest>();
   readonly cancelled = output<void>();
-  protected readonly saving = signal(false);
   protected readonly submitted = signal(false);
-  protected readonly errorMessage = signal('');
   private readonly fb = inject(FormBuilder).nonNullable;
-  private readonly service = inject(QuestionService);
-  private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
   private readonly questionText = viewChild<ElementRef<HTMLTextAreaElement>>('questionText');
   protected readonly form = this.fb.group({
     type: this.fb.control<QuestionType>('SINGLE_CHOICE'),
@@ -53,8 +46,23 @@ export class QuestionForm implements AfterViewInit {
       for (const text of type === 'TRUE_FALSE' ? ['True', 'False'] : ['', '']) options.push(this.option(text));
       this.form.controls.correctOption.reset(-1);
       this.submitted.set(false);
-      this.errorMessage.set('');
     });
+  }
+
+  ngOnInit(): void {
+    const question = this.question();
+    if (!question) return;
+    this.form.controls.type.setValue(question.type);
+    this.form.controls.text.setValue(question.text);
+    const options = this.form.controls.options;
+    options.clear();
+    for (const [index, option] of question.options.entries()) {
+      const text = question.type === 'TRUE_FALSE' ? (index === 0 ? 'True' : 'False') : option.text;
+      options.push(this.option(text));
+    }
+    this.form.controls.correctOption.setValue(question.options.findIndex(option => option.isCorrect));
+    this.form.controls.difficulty.setValue(question.difficulty ?? '');
+    this.form.controls.tags.setValue(question.tags.join(', '));
   }
 
   ngAfterViewInit(): void { this.questionText()?.nativeElement.focus(); }
@@ -77,7 +85,7 @@ export class QuestionForm implements AfterViewInit {
   }
 
   protected submit(): void {
-    if (this.saving()) return;
+    if (this.saving() || !this.canSave()) return;
     this.submitted.set(true);
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
@@ -89,22 +97,7 @@ export class QuestionForm implements AfterViewInit {
       tags: [...new Set(value.tags.split(',').map(tag => tag.trim()).filter(Boolean))],
       ...(value.difficulty ? { difficulty: value.difficulty } : {})
     };
-    this.saving.set(true);
-    this.errorMessage.set('');
-    this.service.create(question).pipe(
-      takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.saving.set(false))
-    ).subscribe({
-      next: (created) => this.questionSaved.emit(created),
-      error: (error: HttpErrorResponse) => {
-        if (error.status === 401) {
-          this.auth.clearSession();
-          void this.router.navigate(['/login'], { queryParams: { sessionExpired: 'true' } });
-          return;
-        }
-        this.errorMessage.set(questionErrorMessage(error));
-      }
-    });
+    this.saveQuestion.emit(question);
   }
 
   private option(text = '') {

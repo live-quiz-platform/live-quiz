@@ -37,3 +37,5 @@ h3 { margin: 0; font-size: 14px; font-weight: 600; }
 button:disabled, fieldset:disabled { opacity: .6; }
 button:disabled { cursor: not-allowed; }
 @media (max-width: 540px) { .question-editor { padding: 22px 18px; } .form-row { grid-template-columns: minmax(0, 1fr); gap: 0; } .option-row { gap: 8px; } .remove-option { padding: 6px 0 6px 4px; font-size: 11px; } .form-actions { justify-content: stretch; } .form-actions button { flex: 1; padding: 11px 15px; } }
+
+.availability-note { margin: 20px 0 0; color: #526785; font-size: 12px; line-height: 1.7; }
