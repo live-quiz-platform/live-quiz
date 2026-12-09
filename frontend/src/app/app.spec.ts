@@ -1,17 +1,18 @@
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { App } from './app';
 import { routes } from './app.routes';
+import { authInterceptor } from './auth/auth.interceptor';
 
 describe('App', () => {
   beforeEach(async () => {
     sessionStorage.clear();
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()]
+      providers: [provideRouter(routes), provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting()]
     }).compileComponents();
   });
 
@@ -83,9 +84,68 @@ describe('App', () => {
     expect(harness.routeNativeElement?.querySelector('[role="alert"]')).toBeNull();
   });
 
-  it('redirects an anonymous account visit to sign in', async () => {
-    const harness = await RouterTestingHarness.create('/account');
+  it.each(['/home', '/account'])('redirects an anonymous visit to %s to sign in', async (url) => {
+    const harness = await RouterTestingHarness.create(url);
     expect(TestBed.inject(Router).url).toBe('/login');
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Welcome back!');
+  });
+
+  function saveSession(accessExpired = false, refreshExpired = false): void {
+    sessionStorage.setItem('live-quiz-session', JSON.stringify({
+      accessToken:'access-1',refreshToken:'refresh-1',userId:'user-1',role:'student',
+      expiresAt:accessExpired ? 1 : Math.floor(Date.now()/1000)+900,
+      refreshExpiresAt:refreshExpired ? 1 : Math.floor(Date.now()/1000)+604800
+    }));
+  }
+
+  it('restores a valid home visit and verifies the user through the BFF', async () => {
+    saveSession();
+    const harness = await RouterTestingHarness.create('/account');
+    const http = TestBed.inject(HttpTestingController);
+    expect(TestBed.inject(Router).url).toBe('/home');
+    expect(harness.routeNativeElement?.querySelector('.role-badge')).toBeNull();
+    http.expectOne('/api/me').flush({userId:'user-1',role:'student'});
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('.role-badge')?.textContent).toContain('Student');
+    http.verify();
+  });
+
+  it('rejects an expired saved session before opening home', async () => {
+    saveSession(true, true);
+    await RouterTestingHarness.create('/home');
+    expect(TestBed.inject(Router).url).toBe('/login');
+    TestBed.inject(HttpTestingController).expectNone('/api/me');
+    TestBed.inject(HttpTestingController).expectNone('/api/auth/refresh');
+  });
+
+  it('renews an expired access token before loading home', async () => {
+    saveSession(true);
+    const harness = await RouterTestingHarness.create('/home');
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/auth/refresh').flush({
+      accessToken:'access-2',refreshToken:'refresh-2',userId:'user-1',role:'student',
+      expiresAt:Math.floor(Date.now()/1000)+900,refreshExpiresAt:Math.floor(Date.now()/1000)+604800
+    });
+    const me = http.expectOne('/api/me');
+    expect(me.request.headers.get('Authorization')).toBe('Bearer access-2');
+    me.flush({userId:'user-1',role:'student'});
+    harness.detectChanges();
+    expect(TestBed.inject(Router).url).toBe('/home');
+    expect(harness.routeNativeElement?.querySelector('.role-badge')?.textContent).toContain('Student');
+    http.verify();
+  });
+
+  it('returns to login if the saved session is rejected and cannot be refreshed', async () => {
+    saveSession();
+    const harness = await RouterTestingHarness.create('/home');
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/me').flush({}, {status:401,statusText:'Unauthorized'});
+    http.expectOne('/api/auth/refresh').flush({}, {status:401,statusText:'Unauthorized'});
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(TestBed.inject(Router).url).toBe('/login?sessionExpired=true');
+    expect(sessionStorage.getItem('live-quiz-session')).toBeNull();
+    expect(harness.routeNativeElement?.textContent).toContain('Your session has expired.');
+    http.verify();
   });
 });

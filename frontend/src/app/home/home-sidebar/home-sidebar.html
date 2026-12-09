@@ -1,0 +1,22 @@
+<aside class="home-sidebar">
+  <a class="brand" routerLink="/home" aria-label="Live Quiz home">
+    <span class="brand-mark" aria-hidden="true">Q<span></span></span>
+    <span>Live Quiz<span class="brand-period">.</span></span>
+  </a>
+  <p class="navigation-label">YOUR WORKSPACE</p>
+  <nav class="navigation" aria-label="Main navigation">
+    <a class="home-link" routerLink="/home" aria-current="page"><app-home-icon name="home" /><span>Home</span></a>
+    @for (section of sections(); track section.id) {
+      @if (section.route) {
+        <a class="section-navigation-link" [routerLink]="section.route" [attr.data-section]="section.id"><app-home-icon [name]="section.icon" /><span>{{ section.title }}</span></a>
+      } @else {
+        <button class="reserved-link" type="button" disabled [attr.data-section]="section.id" [attr.aria-label]="section.title + ', coming soon'"><app-home-icon [name]="section.icon" /><span>{{ section.title }}</span><app-home-icon class="nav-lock" name="lock" /></button>
+      }
+    }
+  </nav>
+  <footer class="sidebar-footer">
+    <span class="footer-mark" aria-hidden="true">Q.</span>
+    <p>A place for curious minds.</p>
+    <span>Learn better, together.</span>
+  </footer>
+</aside>

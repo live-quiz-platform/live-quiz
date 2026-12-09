@@ -142,7 +142,7 @@ describe('LoginForm', () => {
       refreshExpiresAt: Math.floor(Date.now() / 1000) + 604800
     });
     fixture.detectChanges();
-    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/account']);
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/home']);
     expect(input('password').value).toBe('');
     expect(button.disabled).toBe(false);
   });

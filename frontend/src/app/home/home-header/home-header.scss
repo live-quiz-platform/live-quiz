@@ -1,0 +1,51 @@
+:host { display: block; }
+.home-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 85px;
+  padding: 22px 32px;
+  border-bottom: 1px solid #e0e8f3;
+  background: #fbfdff;
+}
+.page-label { color: #496381; font-size: 13px; }
+.header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 13px; }
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border: 1px solid #d5e3f2;
+  border-radius: 999px;
+  background: #ecf4ff;
+  color: #31577e;
+  font-size: 12px;
+  font-weight: 600;
+}
+.role-badge > span { width: 6px; height: 6px; border-radius: 50%; background: #235caa; }
+.account-status { color: #526785; font-size: 12px; }
+.sign-out-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid #cadbef;
+  border-radius: 999px;
+  background: transparent;
+  color: #234a77;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(18px);
+}
+.sign-out-button app-home-icon { width: 16px; height: 16px; }
+.sign-out-button:hover { background: #e7f0fc; }
+.sign-out-button:disabled { opacity: .65; cursor: wait; }
+@media (max-width: 760px) {
+  .home-header { flex-wrap: wrap; padding: 18px 22px; }
+  .header-actions { gap: 9px; }
+}
+@media (pointer: coarse) { .sign-out-button { min-height: 44px; } }
