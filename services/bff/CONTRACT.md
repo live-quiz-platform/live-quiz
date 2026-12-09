@@ -192,11 +192,22 @@ BFF verifica JWT local (ca la `/me`) si trimite `x-user-id` / `x-user-role` catr
 
 | Method | Path | Note |
 |--------|------|------|
-| `GET` | `/api/questions` | query optional: `page`, `pageSize` |
+| `GET` | `/api/questions` | query optional: `page`, `pageSize`, `text`, `tag`, `difficulty` |
+| `GET` | `/api/questions/export` | intoarce `{ "json": "..." }` |
+| `POST` | `/api/questions/import` | body: `{ "json": "..." }` |
 | `GET` | `/api/questions/:id` | |
 | `POST` | `/api/questions` | `201`; tipuri: `SINGLE_CHOICE`, `TRUE_FALSE`, `MULTIPLE_CHOICE` |
 | `PUT` | `/api/questions/:id` | acelasi body ca la create |
 | `DELETE` | `/api/questions/:id` | `204` |
+
+### Admin users (identity US-03)
+
+Cer Bearer cu rol `administrator`. Identity primeste metadata `user_id` + `role`.
+
+| Method | Path | Body |
+|--------|------|------|
+| `PATCH` | `/api/admin/users/:userId/status` | `{ "isActive": true/false }` |
+| `PATCH` | `/api/admin/users/:userId/role` | `{ "role": "student" \| "professor" \| "administrator" }` |
 
 ### Quizzes
 

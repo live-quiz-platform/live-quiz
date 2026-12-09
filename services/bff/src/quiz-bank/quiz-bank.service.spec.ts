@@ -8,6 +8,8 @@ function mockClient(): jest.Mocked<QuizBankClient> {
     createQuestion: jest.fn(),
     updateQuestion: jest.fn(),
     deleteQuestion: jest.fn(),
+    exportQuestions: jest.fn(),
+    importQuestions: jest.fn(),
     listQuizzes: jest.fn(),
     getQuiz: jest.fn(),
     createQuiz: jest.fn(),
@@ -35,12 +37,18 @@ describe('QuizBankService', () => {
       total: 0,
     });
 
-    await expect(service.listQuestions(identity, 1, 20)).resolves.toEqual({
+    await expect(
+      service.listQuestions(identity, { page: 1, pageSize: 20, text: 'alg' }),
+    ).resolves.toEqual({
       questions: [],
       total: 0,
     });
 
-    expect(quizBankClient.listQuestions).toHaveBeenCalledWith(identity, 1, 20);
+    expect(quizBankClient.listQuestions).toHaveBeenCalledWith(identity, {
+      page: 1,
+      pageSize: 20,
+      text: 'alg',
+    });
   });
 
   it('gets a question through the quiz-bank client', async () => {

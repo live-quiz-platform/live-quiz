@@ -25,6 +25,8 @@ describe('Questions HTTP (e2e)', () => {
     createQuestion: jest.fn(),
     updateQuestion: jest.fn(),
     deleteQuestion: jest.fn(),
+    exportQuestions: jest.fn(),
+    importQuestions: jest.fn(),
     listQuizzes: jest.fn(),
     getQuiz: jest.fn(),
     createQuiz: jest.fn(),
@@ -73,6 +75,8 @@ describe('Questions HTTP (e2e)', () => {
         login: jest.fn(),
         refreshToken: jest.fn(),
         logout: jest.fn(),
+        setAccountStatus: jest.fn(),
+        setUserRole: jest.fn(),
       })
       .overrideProvider(QUIZ_BANK_CLIENT)
       .useValue(quizBankClient)
@@ -136,11 +140,13 @@ describe('Questions HTTP (e2e)', () => {
       ],
       total: 1,
     });
-    expect(quizBankClient.listQuestions).toHaveBeenCalledWith(
-      teacherIdentity,
-      undefined,
-      undefined,
-    );
+    expect(quizBankClient.listQuestions).toHaveBeenCalledWith(teacherIdentity, {
+      page: undefined,
+      pageSize: undefined,
+      text: undefined,
+      tag: undefined,
+      difficulty: undefined,
+    });
   });
 
   it('GET /api/questions forwards page and pageSize query params', async () => {
@@ -155,11 +161,13 @@ describe('Questions HTTP (e2e)', () => {
       .query({ page: 2, pageSize: 10 })
       .expect(200);
 
-    expect(quizBankClient.listQuestions).toHaveBeenCalledWith(
-      teacherIdentity,
-      2,
-      10,
-    );
+    expect(quizBankClient.listQuestions).toHaveBeenCalledWith(teacherIdentity, {
+      page: 2,
+      pageSize: 10,
+      text: undefined,
+      tag: undefined,
+      difficulty: undefined,
+    });
   });
 
   it('GET /api/questions/:id returns one question', async () => {
@@ -302,4 +310,47 @@ describe('Questions HTTP (e2e)', () => {
 
     expect(quizBankClient.createQuestion).not.toHaveBeenCalled();
   });
+  it('GET /api/questions forwards text/tag/difficulty filters', async () => {
+    quizBankClient.listQuestions.mockResolvedValue({ questions: [], total: 0 });
+
+    await request(app.getHttpServer())
+      .get('/api/questions')
+      .set('Authorization', authHeader())
+      .query({ text: 'alg', tag: 'mate', difficulty: 'EASY' })
+      .expect(200);
+
+    expect(quizBankClient.listQuestions).toHaveBeenCalledWith(teacherIdentity, {
+      page: undefined,
+      pageSize: undefined,
+      text: 'alg',
+      tag: 'mate',
+      difficulty: 'EASY',
+    });
+  });
+
+  it('GET /api/questions/export returns json payload', async () => {
+    quizBankClient.exportQuestions.mockResolvedValue('[]');
+
+    await request(app.getHttpServer())
+      .get('/api/questions/export')
+      .set('Authorization', authHeader())
+      .expect(200)
+      .expect({ json: '[]' });
+  });
+
+  it('POST /api/questions/import forwards json body', async () => {
+    quizBankClient.importQuestions.mockResolvedValue({ imported: 1, errors: [] });
+
+    await request(app.getHttpServer())
+      .post('/api/questions/import')
+      .set('Authorization', authHeader())
+      .send({ json: '[]' })
+      .expect(201);
+
+    expect(quizBankClient.importQuestions).toHaveBeenCalledWith(
+      teacherIdentity,
+      '[]',
+    );
+  });
+
 });

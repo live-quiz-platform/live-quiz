@@ -24,6 +24,8 @@ describe('Quizzes HTTP (e2e)', () => {
     createQuestion: jest.fn(),
     updateQuestion: jest.fn(),
     deleteQuestion: jest.fn(),
+    exportQuestions: jest.fn(),
+    importQuestions: jest.fn(),
     listQuizzes: jest.fn(),
     getQuiz: jest.fn(),
     createQuiz: jest.fn(),
@@ -85,6 +87,8 @@ describe('Quizzes HTTP (e2e)', () => {
         login: jest.fn(),
         refreshToken: jest.fn(),
         logout: jest.fn(),
+        setAccountStatus: jest.fn(),
+        setUserRole: jest.fn(),
       })
       .overrideProvider(QUIZ_BANK_CLIENT)
       .useValue(quizBankClient)

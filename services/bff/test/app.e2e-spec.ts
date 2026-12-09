@@ -24,6 +24,8 @@ describe('BFF skeleton (e2e)', () => {
     }),
     updateQuestion: jest.fn(),
     deleteQuestion: jest.fn(),
+    exportQuestions: jest.fn(),
+    importQuestions: jest.fn(),
     listQuizzes: jest.fn().mockResolvedValue({ quizzes: [], total: 0 }),
     getQuiz: jest.fn().mockResolvedValue({
       id: 'demo',
@@ -68,6 +70,8 @@ describe('BFF skeleton (e2e)', () => {
         login: jest.fn(),
         refreshToken: jest.fn(),
         logout: jest.fn(),
+        setAccountStatus: jest.fn(),
+        setUserRole: jest.fn(),
       })
       .overrideProvider(QUIZ_BANK_CLIENT)
       .useValue(quizBankClient)
