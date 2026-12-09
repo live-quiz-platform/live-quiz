@@ -1,3 +1,4 @@
+import re
 from typing import Any
 
 from bson import ObjectId
@@ -94,8 +95,22 @@ class MongoQuestionRepository:
         result = self._col.delete_one({"_id": oid, "ownerId": owner_id})
         return result.deleted_count == 1
 
-    def list(self, owner_id: str, skip: int, limit: int) -> tuple[list[Question], int]:
-        query = {"ownerId": owner_id}
+    def list(
+        self,
+        owner_id: str,
+        skip: int,
+        limit: int,
+        text: str | None = None,
+        tag: str | None = None,
+        difficulty: Difficulty | None = None,
+    ) -> tuple[list[Question], int]:
+        query: dict[str, Any] = {"ownerId": owner_id}
+        if text:
+            query["text"] = {"$regex": re.escape(text), "$options": "i"}
+        if tag:
+            query["tags"] = tag
+        if difficulty:
+            query["difficulty"] = difficulty.value
         total = self._col.count_documents(query)
         cursor = self._col.find(query).sort("_id", 1).skip(skip).limit(limit)
         return [_from_document(d) for d in cursor], total
