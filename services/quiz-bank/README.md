@@ -77,6 +77,9 @@ $Z = @("-plaintext","-import-path","proto","-proto","quiz/v1/quiz.proto","-H","x
 # CreateQuestion adevarat/fals (textele se genereaza)
 '{"type":"QUESTION_TYPE_TRUE_FALSE","text":"Cerul e albastru","options":[{"is_correct":true},{}]}' | grpcurl @Q -d '@' localhost:50052 question_bank.v1.QuestionService/CreateQuestion
 
+# CreateQuestion alegere multipla (minim 2 raspunsuri corecte)
+'{"type":"QUESTION_TYPE_MULTIPLE_CHOICE","text":"Care sunt prime?","options":[{"text":"2","is_correct":true},{"text":"3","is_correct":true},{"text":"4"}]}' | grpcurl @Q -d '@' localhost:50052 question_bank.v1.QuestionService/CreateQuestion
+
 # GetQuestion
 '{"id":"<ID>"}' | grpcurl @Q -d '@' localhost:50052 question_bank.v1.QuestionService/GetQuestion
 
@@ -155,3 +158,5 @@ Pe bash, aceleași apeluri merg cu `echo '<json>' | grpcurl -plaintext -import-p
 - `CreateQuiz` fără `settings` folosește valorile implicite; dacă sunt prezente, se validează.
 - În clasele cu metodă `list`, aceasta se definește ultima, ca să nu strice adnotările `list[...]`.
 - Sufixul `?authSource=admin` e necesar, fiindcă utilizatorul root există în baza `admin`.
+- `MULTIPLE_CHOICE`: minimum 2 variante corecte; raman limitele 2-6 variante, texte nevide si distincte.
+- Punctare partiala (`Question.score` in `questions/domain/question.py`): numarul de optiuni corecte bifate / numarul total de optiuni corecte. O optiune gresita bifata nu adauga si nu scade puncte. Toate corecte = 1, niciuna = 0, mixt = fractie.

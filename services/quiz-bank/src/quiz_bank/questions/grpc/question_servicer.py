@@ -15,6 +15,7 @@ from quiz_bank.shared.grpc_errors import translate_errors
 TYPE_FROM_PB = {
     pb.QUESTION_TYPE_SINGLE_CHOICE: QuestionType.SINGLE_CHOICE,
     pb.QUESTION_TYPE_TRUE_FALSE: QuestionType.TRUE_FALSE,
+    pb.QUESTION_TYPE_MULTIPLE_CHOICE: QuestionType.MULTIPLE_CHOICE,
 }
 TYPE_TO_PB = {v: k for k, v in TYPE_FROM_PB.items()}
 
