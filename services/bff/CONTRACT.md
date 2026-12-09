@@ -182,71 +182,42 @@ Email / displayName **nu** sunt disponibile pe `/me` (identity nu le pune în JW
 
 ---
 
-## Questions
+## Questions & Quizzes
 
-### `GET /api/questions`
+Toate rutele de questions/quizzes cer `Authorization: Bearer <accessToken>`.
+BFF verifica JWT local (ca la `/me`) si trimite `x-user-id` / `x-user-role` catre quiz-bank.
+`professor` din JWT e mapat la `TEACHER` pe quiz-bank.
 
-Query optional: `page` (>=1), `pageSize` (1..100).
+### Questions
 
-#### Success — `200 OK`
+| Method | Path | Note |
+|--------|------|------|
+| `GET` | `/api/questions` | query optional: `page`, `pageSize` |
+| `GET` | `/api/questions/:id` | |
+| `POST` | `/api/questions` | `201`; tipuri: `SINGLE_CHOICE`, `TRUE_FALSE`, `MULTIPLE_CHOICE` |
+| `PUT` | `/api/questions/:id` | acelasi body ca la create |
+| `DELETE` | `/api/questions/:id` | `204` |
 
-```json
-{
-  "questions": [
-    {
-      "id": "q1",
-      "ownerId": "dev-teacher",
-      "type": "SINGLE_CHOICE",
-      "text": "2+2?",
-      "options": [
-        { "id": "o1", "text": "3", "isCorrect": false },
-        { "id": "o2", "text": "4", "isCorrect": true }
-      ],
-      "difficulty": "EASY",
-      "tags": ["math"]
-    }
-  ],
-  "total": 1
-}
-```
+### Quizzes
 
-### `POST /api/questions`
-
-#### Request body
-
-```json
-{
-  "type": "SINGLE_CHOICE",
-  "text": "2+2?",
-  "options": [
-    { "text": "3", "isCorrect": false },
-    { "text": "4", "isCorrect": true }
-  ],
-  "difficulty": "EASY",
-  "tags": ["math"]
-}
-```
-
-| Camp | Tip | Reguli |
-|------|-----|--------|
-| `type` | string | `SINGLE_CHOICE` sau `TRUE_FALSE` |
-| `text` | string | minim 1 caracter |
-| `options` | array | minim 2; fiecare are `text` + `isCorrect` |
-| `difficulty` | string | optional: `EASY` / `MEDIUM` / `HARD` |
-| `tags` | string[] | optional |
-
-Pentru `TRUE_FALSE`: trimite exact 2 optiuni cu `isCorrect`; textele pot fi goale/placeholder — quiz-bank genereaza „Adevarat” / „Fals”.
-
-#### Success — `201 Created`
-
-Intoarce obiectul `Question` (ca in listare).
+| Method | Path | Note |
+|--------|------|------|
+| `GET` | `/api/quizzes` | query optional: `page`, `pageSize` |
+| `GET` | `/api/quizzes/:id` | |
+| `POST` | `/api/quizzes` | `201`; body: `title`, `questionIds`, `settings?` |
+| `PATCH` | `/api/quizzes/:id` | body: `{ "title": "..." }` |
+| `POST` | `/api/quizzes/:id/questions` | body: `{ "questionId": "..." }` |
+| `DELETE` | `/api/quizzes/:id/questions/:questionId` | `204` |
+| `PUT` | `/api/quizzes/:id/questions/order` | body: `{ "questionIds": ["..."] }` |
+| `PATCH` | `/api/quizzes/:id/settings` | body: `timePerQuestionSeconds`, `speedBonusEnabled` |
+| `DELETE` | `/api/quizzes/:id` | `204` |
 
 #### Errors (questions / quizzes)
 
 | Status | Cand |
 |--------|------|
 | `400` | validare BFF sau `INVALID_ARGUMENT` din quiz-bank |
-| `401` | metadata auth lipsa pe quiz-bank |
+| `401` | Bearer lipsa / JWT invalid |
 | `403` | rol nepermis pe quiz-bank |
 | `404` | resursa inexistenta |
 | `409` | conflict (ex. intrebare deja in quiz) |
@@ -255,107 +226,32 @@ Intoarce obiectul `Question` (ca in listare).
 
 ---
 
-## Quizzes
-
-### `GET /api/quizzes/:id`
-
-#### Success — `200 OK`
-
-```json
-{
-  "id": "quiz-1",
-  "ownerId": "dev-teacher",
-  "title": "Seminar 1",
-  "questions": [
-    {
-      "position": 1,
-      "sourceQuestionId": "q1",
-      "type": "SINGLE_CHOICE",
-      "text": "2+2?",
-      "options": [
-        { "id": "o1", "text": "3", "isCorrect": false },
-        { "id": "o2", "text": "4", "isCorrect": true }
-      ],
-      "difficulty": "EASY",
-      "tags": ["math"]
-    }
-  ],
-  "settings": {
-    "timePerQuestionSeconds": 45,
-    "speedBonusEnabled": true
-  }
-}
-```
-
-### `POST /api/quizzes`
-
-#### Request body
-
-```json
-{
-  "title": "Seminar 1",
-  "questionIds": ["q1", "q2"],
-  "settings": {
-    "timePerQuestionSeconds": 45,
-    "speedBonusEnabled": true
-  }
-}
-```
-
-| Camp | Tip | Reguli |
-|------|-----|--------|
-| `title` | string | minim 1 caracter |
-| `questionIds` | string[] | minim 1 id |
-| `settings.timePerQuestionSeconds` | number | optional, 5..300 |
-| `settings.speedBonusEnabled` | boolean | optional |
-
-#### Success — `201 Created`
-
-Intoarce obiectul `Quiz` (cu snapshot-urile intrebarilor).
-
----
-
 ## Exemple curl
 
 ```bash
-# register
-curl -s -X POST http://localhost:3001/api/auth/register \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"ana@example.com","password":"password1","displayName":"Ana"}'
-
 # login
 curl -s -X POST http://localhost:3001/api/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"email":"ana@example.com","password":"password1"}'
 
-# me (inlocuieste ACCESS_TOKEN)
-curl -s http://localhost:3001/api/me \
+# list questions (Bearer obligatoriu)
+curl -s 'http://localhost:3001/api/questions?page=1&pageSize=20' \
   -H 'Authorization: Bearer ACCESS_TOKEN'
-
-# refresh
-curl -s -X POST http://localhost:3001/api/auth/refresh \
-  -H 'Content-Type: application/json' \
-  -d '{"refreshToken":"REFRESH_TOKEN"}'
-
-# logout
-curl -s -X POST http://localhost:3001/api/auth/logout \
-  -H 'Content-Type: application/json' \
-  -d '{"refreshToken":"REFRESH_TOKEN"}'
 
 # create question
 curl -s -X POST http://localhost:3001/api/questions \
+  -H 'Authorization: Bearer ACCESS_TOKEN' \
   -H 'Content-Type: application/json' \
   -d '{"type":"SINGLE_CHOICE","text":"2+2?","options":[{"text":"3","isCorrect":false},{"text":"4","isCorrect":true}],"difficulty":"EASY","tags":["math"]}'
 
-# list questions
-curl -s 'http://localhost:3001/api/questions?page=1&pageSize=20'
+# list quizzes
+curl -s 'http://localhost:3001/api/quizzes' \
+  -H 'Authorization: Bearer ACCESS_TOKEN'
 
 # create quiz
 curl -s -X POST http://localhost:3001/api/quizzes \
+  -H 'Authorization: Bearer ACCESS_TOKEN' \
   -H 'Content-Type: application/json' \
   -d '{"title":"Seminar 1","questionIds":["REPLACE_WITH_QUESTION_ID"],"settings":{"timePerQuestionSeconds":45,"speedBonusEnabled":true}}'
-
-# get quiz
-curl -s http://localhost:3001/api/quizzes/REPLACE_WITH_QUIZ_ID
 ```
 
