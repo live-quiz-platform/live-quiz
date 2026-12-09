@@ -108,6 +108,71 @@ func TestRepository_Create(t *testing.T) {
 	}
 }
 
+func TestRepository_SetActive(t *testing.T) {
+	if os.Getenv("POSTGRES_HOST") == "" {
+		t.Skip("PostgreSQL environment variables are not configured")
+	}
+
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatalf("load configuration: %v", err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	pool, err := database.NewPostgresPool(ctx, cfg.Postgres)
+	if err != nil {
+		t.Fatalf("connect to PostgreSQL: %v", err)
+	}
+	t.Cleanup(pool.Close)
+
+	repo := NewRepository(pool)
+
+	createdUser, err := repo.Create(ctx, user.User{
+		Email:        fmt.Sprintf("status-test-%d@example.com", time.Now().UnixNano()),
+		PasswordHash: "test-password-hash",
+		DisplayName:  "Status Test",
+	})
+	if err != nil {
+		t.Fatalf("create user: %v", err)
+	}
+
+	t.Cleanup(func() {
+		_, err := pool.Exec(context.Background(),
+			"DELETE FROM users WHERE id = $1", createdUser.ID)
+		if err != nil {
+			t.Errorf("clean up test user: %v", err)
+		}
+	})
+
+	if err := repo.SetActive(ctx, createdUser.ID, false); err != nil {
+		t.Fatalf("deactivate user: %v", err)
+	}
+
+	foundUser, err := repo.FindByEmail(ctx, createdUser.Email)
+	if err != nil {
+		t.Fatalf("find user: %v", err)
+	}
+
+	if foundUser.IsActive {
+		t.Error("expected user to be inactive")
+	}
+
+	if err := repo.SetActive(ctx, createdUser.ID, true); err != nil {
+		t.Fatalf("activate user: %v", err)
+	}
+
+	foundUser, err = repo.FindByEmail(ctx, createdUser.Email)
+	if err != nil {
+		t.Fatalf("find user after activation: %v", err)
+	}
+
+	if !foundUser.IsActive {
+		t.Error("expected user to be active")
+	}
+}
+
 func TestRepository_CreateRefreshToken(t *testing.T) {
 	if os.Getenv("POSTGRES_HOST") == "" {
 		t.Skip("PostgreSQL environment variables are not configured")
@@ -629,5 +694,241 @@ func TestRepository_RevokeRefreshToken(t *testing.T) {
 	}
 	if revokedCount != 2 {
 		t.Errorf("expected 2 revoked tokens, got %d", revokedCount)
+	}
+}
+
+func TestRepository_RotateRefreshToken_InactiveUser(t *testing.T) {
+	if os.Getenv("POSTGRES_HOST") == "" {
+		t.Skip("PostgreSQL environment variables are not configured")
+	}
+
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatalf("load configuration: %v", err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	pool, err := database.NewPostgresPool(ctx, cfg.Postgres)
+	if err != nil {
+		t.Fatalf("connect to PostgreSQL: %v", err)
+	}
+	t.Cleanup(pool.Close)
+
+	repo := NewRepository(pool)
+
+	createdUser, err := repo.Create(ctx, user.User{
+		Email:        fmt.Sprintf("inactive-refresh-test-%d@example.com", time.Now().UnixNano()),
+		PasswordHash: "test-password-hash",
+		DisplayName:  "Inactive Refresh Test",
+	})
+	if err != nil {
+		t.Fatalf("create user: %v", err)
+	}
+
+	t.Cleanup(func() {
+		cleanupCtx, cleanupCancel := context.WithTimeout(
+			context.Background(),
+			5*time.Second,
+		)
+		defer cleanupCancel()
+
+		_, err := pool.Exec(
+			cleanupCtx,
+			"DELETE FROM users WHERE id = $1",
+			createdUser.ID,
+		)
+		if err != nil {
+			t.Errorf("clean up test user: %v", err)
+		}
+	})
+
+	const (
+		familyID         = "00000000-0000-0000-0000-000000000007"
+		currentTokenHash = "test-inactive-user-refresh-token-hash"
+		newTokenHash     = "test-inactive-user-new-refresh-token-hash"
+	)
+
+	err = repo.CreateRefreshToken(ctx, user.RefreshToken{
+		UserID:    createdUser.ID,
+		TokenHash: currentTokenHash,
+		FamilyID:  familyID,
+		ExpiresAt: time.Now().Add(24 * time.Hour),
+	})
+	if err != nil {
+		t.Fatalf("create refresh token: %v", err)
+	}
+
+	_, err = pool.Exec(
+		ctx,
+		"UPDATE users SET is_active = FALSE WHERE id = $1",
+		createdUser.ID,
+	)
+	if err != nil {
+		t.Fatalf("deactivate user: %v", err)
+	}
+
+	_, err = repo.RotateRefreshToken(
+		ctx,
+		currentTokenHash,
+		newTokenHash,
+		time.Now().Add(24*time.Hour),
+	)
+
+	if !errors.Is(err, user.ErrInvalidRefreshToken) {
+		t.Fatalf(
+			"expected ErrInvalidRefreshToken, got %v",
+			err,
+		)
+	}
+
+	var oldTokenUsed bool
+
+	err = pool.QueryRow(
+		ctx,
+		"SELECT used_at IS NOT NULL FROM refresh_tokens WHERE token_hash = $1",
+		currentTokenHash,
+	).Scan(&oldTokenUsed)
+	if err != nil {
+		t.Fatalf("check old refresh token: %v", err)
+	}
+
+	if oldTokenUsed {
+		t.Error("expected old refresh token to remain unused")
+	}
+
+	var newTokenExists bool
+
+	err = pool.QueryRow(
+		ctx,
+		"SELECT EXISTS(SELECT 1 FROM refresh_tokens WHERE token_hash = $1)",
+		newTokenHash,
+	).Scan(&newTokenExists)
+	if err != nil {
+		t.Fatalf("check new refresh token: %v", err)
+	}
+
+	if newTokenExists {
+		t.Error("expected no new refresh token to be created")
+	}
+}
+
+func TestRepository_UpdateRole(t *testing.T) {
+	if os.Getenv("POSTGRES_HOST") == "" {
+		t.Skip("PostgreSQL environment variables are not configured")
+	}
+
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatalf("load configuration: %v", err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	pool, err := database.NewPostgresPool(ctx, cfg.Postgres)
+	if err != nil {
+		t.Fatalf("connect to PostgreSQL: %v", err)
+	}
+	t.Cleanup(pool.Close)
+
+	repo := NewRepository(pool)
+
+	createdUser, err := repo.Create(ctx, user.User{
+		Email:        fmt.Sprintf("role-test-%d@example.com", time.Now().UnixNano()),
+		PasswordHash: "test-password-hash",
+		DisplayName:  "Role Test",
+	})
+	if err != nil {
+		t.Fatalf("create user: %v", err)
+	}
+
+	t.Cleanup(func() {
+		_, err := pool.Exec(
+			context.Background(),
+			"DELETE FROM users WHERE id = $1",
+			createdUser.ID,
+		)
+		if err != nil {
+			t.Errorf("clean up test user: %v", err)
+		}
+	})
+
+	if err := repo.UpdateRole(ctx, createdUser.ID, "professor"); err != nil {
+		t.Fatalf("update user role: %v", err)
+	}
+
+	foundUser, err := repo.FindByEmail(ctx, createdUser.Email)
+	if err != nil {
+		t.Fatalf("find user: %v", err)
+	}
+
+	if foundUser.Role != "professor" {
+		t.Errorf("expected role professor, got %q", foundUser.Role)
+	}
+}
+
+func TestRepository_UpdateRole_UserNotFound(t *testing.T) {
+	if os.Getenv("POSTGRES_HOST") == "" {
+		t.Skip("PostgreSQL environment variables are not configured")
+	}
+
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatalf("load configuration: %v", err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	pool, err := database.NewPostgresPool(ctx, cfg.Postgres)
+	if err != nil {
+		t.Fatalf("connect to PostgreSQL: %v", err)
+	}
+	t.Cleanup(pool.Close)
+
+	repo := NewRepository(pool)
+
+	err = repo.UpdateRole(
+		ctx,
+		"00000000-0000-0000-0000-000000000099",
+		"professor",
+	)
+
+	if !errors.Is(err, user.ErrUserNotFound) {
+		t.Errorf("expected ErrUserNotFound, got %v", err)
+	}
+}
+
+func TestRepository_SetActive_UserNotFound(t *testing.T) {
+	if os.Getenv("POSTGRES_HOST") == "" {
+		t.Skip("PostgreSQL environment variables are not configured")
+	}
+
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatalf("load config: %v", err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	pool, err := database.NewPostgresPool(ctx, cfg.Postgres)
+	if err != nil {
+		t.Fatalf("connect to PostgreSQL: %v", err)
+	}
+	t.Cleanup(pool.Close)
+
+	repo := NewRepository(pool)
+
+	err = repo.SetActive(
+		ctx,
+		"00000000-0000-0000-0000-000000000099",
+		false,
+	)
+
+	if !errors.Is(err, user.ErrUserNotFound) {
+		t.Errorf("expected ErrUserNotFound, got %v", err)
 	}
 }

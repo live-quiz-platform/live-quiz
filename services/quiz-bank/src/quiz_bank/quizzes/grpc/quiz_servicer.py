@@ -12,6 +12,7 @@ from quiz_bank.shared.grpc_errors import translate_errors
 TYPE_TO_PB = {
     "SINGLE_CHOICE": qpb.QUESTION_TYPE_SINGLE_CHOICE,
     "TRUE_FALSE": qpb.QUESTION_TYPE_TRUE_FALSE,
+    "MULTIPLE_CHOICE": qpb.QUESTION_TYPE_MULTIPLE_CHOICE,
 }
 DIFFICULTY_TO_PB = {
     "EASY": qpb.DIFFICULTY_EASY,

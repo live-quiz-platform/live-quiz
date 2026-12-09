@@ -29,6 +29,18 @@ type FakeRepository struct {
 	newTokenHash      string
 	newTokenExpiresAt time.Time
 	revokedTokenHash  string
+
+	setActiveErr  error
+	updateRoleErr error
+
+	setActiveCalled  bool
+	updateRoleCalled bool
+
+	setActiveUserID string
+	setActiveValue  bool
+
+	updatedUserID string
+	updatedRole   string
 }
 
 func (r *FakeRepository) Create(
@@ -108,4 +120,28 @@ func (r *FakeRepository) RevokeRefreshToken(
 	r.revokedTokenHash = tokenHash
 
 	return r.revokeTokenErr
+}
+
+func (r *FakeRepository) SetActive(
+	ctx context.Context,
+	userID string,
+	isActive bool,
+) error {
+	r.setActiveCalled = true
+	r.setActiveUserID = userID
+	r.setActiveValue = isActive
+
+	return r.setActiveErr
+}
+
+func (r *FakeRepository) UpdateRole(
+	ctx context.Context,
+	userID string,
+	role string,
+) error {
+	r.updateRoleCalled = true
+	r.updatedUserID = userID
+	r.updatedRole = role
+
+	return r.updateRoleErr
 }
