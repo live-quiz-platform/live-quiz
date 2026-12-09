@@ -5,6 +5,7 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { sign } from 'jsonwebtoken';
 import request = require('supertest');
 import { AppModule } from '../src/app.module';
 import { IDENTITY_CLIENT } from '../src/identity/identity.client';
@@ -13,14 +14,26 @@ import {
   QuizBankClient,
 } from '../src/quiz-bank/quiz-bank.client';
 
+const SECRET = 'local-development-secret-do-not-use-in-production';
+
 describe('Questions HTTP (e2e)', () => {
   let app: INestApplication;
 
   const quizBankClient: jest.Mocked<QuizBankClient> = {
     listQuestions: jest.fn(),
+    getQuestion: jest.fn(),
     createQuestion: jest.fn(),
+    updateQuestion: jest.fn(),
+    deleteQuestion: jest.fn(),
+    listQuizzes: jest.fn(),
     getQuiz: jest.fn(),
     createQuiz: jest.fn(),
+    updateQuizTitle: jest.fn(),
+    addQuestionToQuiz: jest.fn(),
+    removeQuestionFromQuiz: jest.fn(),
+    reorderQuizQuestions: jest.fn(),
+    updateQuizSettings: jest.fn(),
+    deleteQuiz: jest.fn(),
   };
 
   const validCreateBody = {
@@ -34,7 +47,23 @@ describe('Questions HTTP (e2e)', () => {
     tags: ['math'],
   };
 
+  const teacherIdentity = {
+    userId: 'teacher-1',
+    role: 'professor',
+  };
+
+  function authHeader() {
+    const token = sign({ role: teacherIdentity.role }, SECRET, {
+      algorithm: 'HS256',
+      subject: teacherIdentity.userId,
+      expiresIn: 3600,
+    });
+    return `Bearer ${token}`;
+  }
+
   beforeAll(async () => {
+    process.env.IDENTITY_JWT_SECRET = SECRET;
+
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
@@ -66,10 +95,11 @@ describe('Questions HTTP (e2e)', () => {
   });
 
   beforeEach(() => {
-    quizBankClient.listQuestions.mockReset();
-    quizBankClient.createQuestion.mockReset();
-    quizBankClient.getQuiz.mockReset();
-    quizBankClient.createQuiz.mockReset();
+    Object.values(quizBankClient).forEach((fn) => fn.mockReset());
+  });
+
+  it('rejects quiz-bank routes without a Bearer token', async () => {
+    await request(app.getHttpServer()).get('/api/questions').expect(401);
   });
 
   it('GET /api/questions returns the question list', async () => {
@@ -77,7 +107,7 @@ describe('Questions HTTP (e2e)', () => {
       questions: [
         {
           id: 'q1',
-          ownerId: 'dev-teacher',
+          ownerId: teacherIdentity.userId,
           type: 'SINGLE_CHOICE',
           text: '2+2?',
           options: [
@@ -93,6 +123,7 @@ describe('Questions HTTP (e2e)', () => {
 
     const response = await request(app.getHttpServer())
       .get('/api/questions')
+      .set('Authorization', authHeader())
       .expect(200);
 
     expect(response.body).toEqual({
@@ -106,7 +137,7 @@ describe('Questions HTTP (e2e)', () => {
       total: 1,
     });
     expect(quizBankClient.listQuestions).toHaveBeenCalledWith(
-      expect.objectContaining({ role: 'TEACHER' }),
+      teacherIdentity,
       undefined,
       undefined,
     );
@@ -120,20 +151,43 @@ describe('Questions HTTP (e2e)', () => {
 
     await request(app.getHttpServer())
       .get('/api/questions')
+      .set('Authorization', authHeader())
       .query({ page: 2, pageSize: 10 })
       .expect(200);
 
     expect(quizBankClient.listQuestions).toHaveBeenCalledWith(
-      expect.objectContaining({ role: 'TEACHER' }),
+      teacherIdentity,
       2,
       10,
+    );
+  });
+
+  it('GET /api/questions/:id returns one question', async () => {
+    quizBankClient.getQuestion.mockResolvedValue({
+      id: 'q1',
+      ownerId: teacherIdentity.userId,
+      type: 'SINGLE_CHOICE',
+      text: '2+2?',
+      options: [],
+      tags: [],
+    });
+
+    const response = await request(app.getHttpServer())
+      .get('/api/questions/q1')
+      .set('Authorization', authHeader())
+      .expect(200);
+
+    expect(response.body).toEqual(expect.objectContaining({ id: 'q1' }));
+    expect(quizBankClient.getQuestion).toHaveBeenCalledWith(
+      teacherIdentity,
+      'q1',
     );
   });
 
   it('POST /api/questions creates a question and returns 201', async () => {
     quizBankClient.createQuestion.mockResolvedValue({
       id: 'q1',
-      ownerId: 'dev-teacher',
+      ownerId: teacherIdentity.userId,
       type: 'SINGLE_CHOICE',
       text: '2+2?',
       options: [
@@ -146,6 +200,7 @@ describe('Questions HTTP (e2e)', () => {
 
     const response = await request(app.getHttpServer())
       .post('/api/questions')
+      .set('Authorization', authHeader())
       .send(validCreateBody)
       .expect(201);
 
@@ -157,11 +212,56 @@ describe('Questions HTTP (e2e)', () => {
       }),
     );
     expect(quizBankClient.createQuestion).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: 'dev-teacher', role: 'TEACHER' }),
+      teacherIdentity,
       expect.objectContaining({
         type: 'SINGLE_CHOICE',
         text: '2+2?',
       }),
+    );
+  });
+
+  it('PUT /api/questions/:id updates a question', async () => {
+    quizBankClient.updateQuestion.mockResolvedValue({
+      id: 'q1',
+      ownerId: teacherIdentity.userId,
+      type: 'MULTIPLE_CHOICE',
+      text: 'Prime?',
+      options: [],
+      tags: [],
+    });
+
+    await request(app.getHttpServer())
+      .put('/api/questions/q1')
+      .set('Authorization', authHeader())
+      .send({
+        type: 'MULTIPLE_CHOICE',
+        text: 'Prime?',
+        options: [
+          { text: '2', isCorrect: true },
+          { text: '3', isCorrect: true },
+          { text: '4', isCorrect: false },
+        ],
+      })
+      .expect(200);
+
+    expect(quizBankClient.updateQuestion).toHaveBeenCalledWith(
+      teacherIdentity,
+      'q1',
+      expect.objectContaining({ type: 'MULTIPLE_CHOICE' }),
+    );
+  });
+
+  it('DELETE /api/questions/:id returns 204', async () => {
+    quizBankClient.deleteQuestion.mockResolvedValue(undefined);
+
+    await request(app.getHttpServer())
+      .delete('/api/questions/q1')
+      .set('Authorization', authHeader())
+      .expect(204);
+
+    expect(quizBankClient.deleteQuestion).toHaveBeenCalledWith(
+      teacherIdentity,
+      'q1',
     );
   });
 
@@ -172,6 +272,7 @@ describe('Questions HTTP (e2e)', () => {
 
     await request(app.getHttpServer())
       .post('/api/questions')
+      .set('Authorization', authHeader())
       .send(validCreateBody)
       .expect(404);
   });
@@ -183,6 +284,7 @@ describe('Questions HTTP (e2e)', () => {
 
     await request(app.getHttpServer())
       .post('/api/questions')
+      .set('Authorization', authHeader())
       .send(validCreateBody)
       .expect(409);
   });
@@ -190,6 +292,7 @@ describe('Questions HTTP (e2e)', () => {
   it('rejects invalid create payloads with 400', async () => {
     await request(app.getHttpServer())
       .post('/api/questions')
+      .set('Authorization', authHeader())
       .send({
         type: 'SINGLE_CHOICE',
         text: '',
