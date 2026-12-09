@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './auth/auth.guard';
 
 export const routes: Routes = [
   {
@@ -19,6 +20,14 @@ export const routes: Routes = [
       import('./auth/sign-up-page/sign-up-page').then((page) => page.SignUpPage),
     title: 'Sign Up | Live Quiz'
   },
+  {
+    path: 'home',
+    loadComponent: () =>
+      import('./home/home-page/home-page').then((page) => page.HomePage),
+    canActivate: [authGuard],
+    title: 'Home | Live Quiz'
+  },
+  { path: 'account', redirectTo: 'home', pathMatch: 'full' },
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: '**', redirectTo: 'login' }
 ];

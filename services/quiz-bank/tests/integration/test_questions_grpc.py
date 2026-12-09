@@ -235,3 +235,54 @@ def test_export_reimport_round_trip_fara_pierderi(stub):
     ]
     assert restored.difficulty == created.difficulty
     assert list(restored.tags) == list(created.tags)
+
+def multiple_request(correct=(True, True, False)) -> pb.CreateQuestionRequest:
+    return pb.CreateQuestionRequest(
+        type=pb.QUESTION_TYPE_MULTIPLE_CHOICE,
+        text="Care sunt prime?",
+        options=[
+            pb.AnswerOption(text=t, is_correct=c) for t, c in zip("abc", correct, strict=True)
+        ],
+    )
+
+
+def test_multipla_se_creeaza_si_se_citeste(stub):
+    created = stub.CreateQuestion(multiple_request(), metadata=U1).question
+    assert created.type == pb.QUESTION_TYPE_MULTIPLE_CHOICE
+    fetched = stub.GetQuestion(pb.GetQuestionRequest(id=created.id), metadata=U1).question
+    assert fetched.type == pb.QUESTION_TYPE_MULTIPLE_CHOICE
+    assert [o.is_correct for o in fetched.options] == [True, True, False]
+
+
+def test_multipla_apare_in_lista(stub):
+    stub.CreateQuestion(multiple_request(), metadata=U1)
+    listed = stub.ListQuestions(pb.ListQuestionsRequest(), metadata=U1)
+    assert listed.total == 1
+    assert listed.questions[0].type == pb.QUESTION_TYPE_MULTIPLE_CHOICE
+
+
+def test_multipla_cu_o_singura_corecta_este_respinsa(stub):
+    with pytest.raises(grpc.RpcError) as exc:
+        stub.CreateQuestion(multiple_request(correct=(True, False, False)), metadata=U1)
+    assert exc.value.code() == grpc.StatusCode.INVALID_ARGUMENT
+    assert "cel putin 2 raspunsuri corecte" in exc.value.details()
+    assert stub.ListQuestions(pb.ListQuestionsRequest(), metadata=U1).total == 0
+
+
+def test_update_poate_trece_la_multipla(stub):
+    q = stub.CreateQuestion(valid_request(), metadata=U1).question
+    updated = stub.UpdateQuestion(
+        pb.UpdateQuestionRequest(
+            id=q.id,
+            type=pb.QUESTION_TYPE_MULTIPLE_CHOICE,
+            text="Care sunt prime?",
+            options=[
+                pb.AnswerOption(text="2", is_correct=True),
+                pb.AnswerOption(text="3", is_correct=True),
+                pb.AnswerOption(text="4"),
+            ],
+        ),
+        metadata=U1,
+    ).question
+    assert updated.type == pb.QUESTION_TYPE_MULTIPLE_CHOICE
+    assert [o.is_correct for o in updated.options] == [True, True, False]
