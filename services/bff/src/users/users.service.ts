@@ -8,6 +8,8 @@ import { LoginDto } from './dto/login.dto';
 import { LogoutDto } from './dto/logout.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { RegisterDto } from './dto/register.dto';
+import { SetAccountStatusDto } from './dto/set-account-status.dto';
+import { SetUserRoleDto } from './dto/set-user-role.dto';
 
 @Injectable()
 export class UsersService {
@@ -45,5 +47,31 @@ export class UsersService {
 
   me(authorization?: string) {
     return this.accessTokenVerifier.verifyAuthorizationHeader(authorization);
+  }
+
+  setAccountStatus(
+    authorization: string | undefined,
+    userId: string,
+    dto: SetAccountStatusDto,
+  ) {
+    const caller =
+      this.accessTokenVerifier.verifyAuthorizationHeader(authorization);
+    return this.identityClient.setAccountStatus(caller, {
+      userId,
+      isActive: dto.isActive,
+    });
+  }
+
+  setUserRole(
+    authorization: string | undefined,
+    userId: string,
+    dto: SetUserRoleDto,
+  ) {
+    const caller =
+      this.accessTokenVerifier.verifyAuthorizationHeader(authorization);
+    return this.identityClient.setUserRole(caller, {
+      userId,
+      role: dto.role,
+    });
   }
 }
