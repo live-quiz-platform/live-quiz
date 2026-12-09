@@ -1,4 +1,4 @@
-export type QuestionType = 'SINGLE_CHOICE' | 'TRUE_FALSE';
+export type QuestionType = 'SINGLE_CHOICE' | 'TRUE_FALSE' | 'MULTIPLE_CHOICE';
 export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD';
 
 export type CallerIdentity = {
@@ -68,6 +68,11 @@ export type QuestionList = {
   total: number;
 };
 
+export type QuizList = {
+  quizzes: Quiz[];
+  total: number;
+};
+
 export const QUIZ_BANK_CLIENT = Symbol('QUIZ_BANK_CLIENT');
 
 export interface QuizBankClient {
@@ -77,12 +82,60 @@ export interface QuizBankClient {
     pageSize?: number,
   ): Promise<QuestionList>;
 
+  getQuestion(identity: CallerIdentity, questionId: string): Promise<Question>;
+
   createQuestion(
     identity: CallerIdentity,
     input: CreateQuestionInput,
   ): Promise<Question>;
 
+  updateQuestion(
+    identity: CallerIdentity,
+    questionId: string,
+    input: CreateQuestionInput,
+  ): Promise<Question>;
+
+  deleteQuestion(identity: CallerIdentity, questionId: string): Promise<void>;
+
+  listQuizzes(
+    identity: CallerIdentity,
+    page?: number,
+    pageSize?: number,
+  ): Promise<QuizList>;
+
   getQuiz(identity: CallerIdentity, quizId: string): Promise<Quiz>;
 
   createQuiz(identity: CallerIdentity, input: CreateQuizInput): Promise<Quiz>;
+
+  updateQuizTitle(
+    identity: CallerIdentity,
+    quizId: string,
+    title: string,
+  ): Promise<Quiz>;
+
+  addQuestionToQuiz(
+    identity: CallerIdentity,
+    quizId: string,
+    questionId: string,
+  ): Promise<Quiz>;
+
+  removeQuestionFromQuiz(
+    identity: CallerIdentity,
+    quizId: string,
+    questionId: string,
+  ): Promise<Quiz>;
+
+  reorderQuizQuestions(
+    identity: CallerIdentity,
+    quizId: string,
+    questionIds: string[],
+  ): Promise<Quiz>;
+
+  updateQuizSettings(
+    identity: CallerIdentity,
+    quizId: string,
+    settings: QuizSettings,
+  ): Promise<Quiz>;
+
+  deleteQuiz(identity: CallerIdentity, quizId: string): Promise<void>;
 }
