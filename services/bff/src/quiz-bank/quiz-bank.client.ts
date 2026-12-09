@@ -63,6 +63,14 @@ export type CreateQuizInput = {
   settings?: Partial<QuizSettings>;
 };
 
+export type ListQuestionsInput = {
+  page?: number;
+  pageSize?: number;
+  text?: string;
+  tag?: string;
+  difficulty?: Difficulty;
+};
+
 export type QuestionList = {
   questions: Question[];
   total: number;
@@ -73,13 +81,22 @@ export type QuizList = {
   total: number;
 };
 
+export type ImportQuestionError = {
+  position: number;
+  errors: string[];
+};
+
+export type ImportQuestionsResult = {
+  imported: number;
+  errors: ImportQuestionError[];
+};
+
 export const QUIZ_BANK_CLIENT = Symbol('QUIZ_BANK_CLIENT');
 
 export interface QuizBankClient {
   listQuestions(
     identity: CallerIdentity,
-    page?: number,
-    pageSize?: number,
+    input?: ListQuestionsInput,
   ): Promise<QuestionList>;
 
   getQuestion(identity: CallerIdentity, questionId: string): Promise<Question>;
@@ -96,6 +113,13 @@ export interface QuizBankClient {
   ): Promise<Question>;
 
   deleteQuestion(identity: CallerIdentity, questionId: string): Promise<void>;
+
+  exportQuestions(identity: CallerIdentity): Promise<string>;
+
+  importQuestions(
+    identity: CallerIdentity,
+    json: string,
+  ): Promise<ImportQuestionsResult>;
 
   listQuizzes(
     identity: CallerIdentity,

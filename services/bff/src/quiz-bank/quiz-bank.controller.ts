@@ -16,6 +16,7 @@ import { AccessTokenVerifier } from '../users/access-token.verifier';
 import { AddQuestionToQuizDto } from './dto/add-question-to-quiz.dto';
 import { CreateQuestionDto } from './dto/create-question.dto';
 import { CreateQuizDto } from './dto/create-quiz.dto';
+import { ImportQuestionsDto } from './dto/import-questions.dto';
 import { ListQuestionsQueryDto } from './dto/list-questions-query.dto';
 import { ListQuizzesQueryDto } from './dto/list-quizzes-query.dto';
 import { ReorderQuizQuestionsDto } from './dto/reorder-quiz-questions.dto';
@@ -36,10 +37,33 @@ export class QuizBankController {
     @Headers('authorization') authorization: string | undefined,
     @Query() query: ListQuestionsQueryDto,
   ) {
-    return this.quizBankService.listQuestions(
+    return this.quizBankService.listQuestions(this.identity(authorization), {
+      page: query.page,
+      pageSize: query.pageSize,
+      text: query.text,
+      tag: query.tag,
+      difficulty: query.difficulty,
+    });
+  }
+
+  @Get('questions/export')
+  async exportQuestions(
+    @Headers('authorization') authorization: string | undefined,
+  ) {
+    const json = await this.quizBankService.exportQuestions(
       this.identity(authorization),
-      query.page,
-      query.pageSize,
+    );
+    return { json };
+  }
+
+  @Post('questions/import')
+  importQuestions(
+    @Headers('authorization') authorization: string | undefined,
+    @Body() body: ImportQuestionsDto,
+  ) {
+    return this.quizBankService.importQuestions(
+      this.identity(authorization),
+      body.json,
     );
   }
 

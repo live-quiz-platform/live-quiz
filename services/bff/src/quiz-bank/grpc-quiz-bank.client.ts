@@ -10,6 +10,8 @@ import {
   CreateQuestionInput,
   CreateQuizInput,
   Difficulty,
+  ImportQuestionsResult,
+  ListQuestionsInput,
   Question,
   QuestionList,
   QuestionType,
@@ -29,7 +31,7 @@ type GrpcUnary<TReq, TRes> = (
 
 type QuestionServiceClient = {
   listQuestions: GrpcUnary<
-    { page?: number; pageSize?: number },
+    Record<string, unknown>,
     { questions: ProtoQuestion[]; total: number }
   >;
   getQuestion: GrpcUnary<{ id: string }, { question: ProtoQuestion }>;
@@ -42,9 +44,16 @@ type QuestionServiceClient = {
     { question: ProtoQuestion }
   >;
   deleteQuestion: GrpcUnary<{ id: string }, Record<string, never>>;
+  exportQuestions: GrpcUnary<Record<string, never>, { json?: string }>;
+  importQuestions: GrpcUnary<
+    { json: string },
+    {
+      imported?: number;
+      errors?: Array<{ position?: number; errors?: string[] }>;
+    }
+  >;
   close: () => void;
 };
-
 type QuizServiceClient = {
   listQuizzes: GrpcUnary<
     { page?: number; pageSize?: number },
@@ -127,15 +136,25 @@ export class GrpcQuizBankClient implements QuizBankClient, OnModuleDestroy {
 
   listQuestions(
     identity: CallerIdentity,
-    page = 1,
-    pageSize = 20,
+    input: ListQuestionsInput = {},
   ): Promise<QuestionList> {
     const client = this.getQuestionClient();
+    const request: Record<string, unknown> = {
+      page: input.page ?? 1,
+      pageSize: input.pageSize ?? 20,
+    };
+    if (input.text) {
+      request.text = input.text;
+    }
+    if (input.tag) {
+      request.tag = input.tag;
+    }
+    if (input.difficulty) {
+      request.difficulty = this.toProtoDifficulty(input.difficulty);
+    }
+
     return this.call(() =>
-      this.unary(client, client.listQuestions, identity, {
-        page,
-        pageSize,
-      }),
+      this.unary(client, client.listQuestions, identity, request),
     ).then((response) => ({
       questions: (response.questions ?? []).map((question) =>
         this.toQuestion(question),
@@ -200,6 +219,29 @@ export class GrpcQuizBankClient implements QuizBankClient, OnModuleDestroy {
     return this.call(() =>
       this.unary(client, client.deleteQuestion, identity, { id: questionId }),
     ).then(() => undefined);
+  }
+
+  exportQuestions(identity: CallerIdentity): Promise<string> {
+    const client = this.getQuestionClient();
+    return this.call(() =>
+      this.unary(client, client.exportQuestions, identity, {}),
+    ).then((response) => response.json ?? '[]');
+  }
+
+  importQuestions(
+    identity: CallerIdentity,
+    json: string,
+  ): Promise<ImportQuestionsResult> {
+    const client = this.getQuestionClient();
+    return this.call(() =>
+      this.unary(client, client.importQuestions, identity, { json }),
+    ).then((response) => ({
+      imported: Number(response.imported ?? 0),
+      errors: (response.errors ?? []).map((error) => ({
+        position: Number(error.position ?? 0),
+        errors: error.errors ?? [],
+      })),
+    }));
   }
 
   listQuizzes(

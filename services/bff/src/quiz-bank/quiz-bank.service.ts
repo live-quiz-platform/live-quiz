@@ -3,6 +3,7 @@ import {
   CallerIdentity,
   CreateQuestionInput,
   CreateQuizInput,
+  ListQuestionsInput,
   QUIZ_BANK_CLIENT,
   QuizBankClient,
   QuizSettings,
@@ -14,8 +15,8 @@ export class QuizBankService {
     @Inject(QUIZ_BANK_CLIENT) private readonly quizBankClient: QuizBankClient,
   ) {}
 
-  listQuestions(identity: CallerIdentity, page?: number, pageSize?: number) {
-    return this.quizBankClient.listQuestions(identity, page, pageSize);
+  listQuestions(identity: CallerIdentity, input?: ListQuestionsInput) {
+    return this.quizBankClient.listQuestions(identity, input);
   }
 
   getQuestion(identity: CallerIdentity, questionId: string) {
@@ -36,6 +37,14 @@ export class QuizBankService {
 
   deleteQuestion(identity: CallerIdentity, questionId: string) {
     return this.quizBankClient.deleteQuestion(identity, questionId);
+  }
+
+  exportQuestions(identity: CallerIdentity) {
+    return this.quizBankClient.exportQuestions(identity);
+  }
+
+  importQuestions(identity: CallerIdentity, json: string) {
+    return this.quizBankClient.importQuestions(identity, json);
   }
 
   listQuizzes(identity: CallerIdentity, page?: number, pageSize?: number) {
