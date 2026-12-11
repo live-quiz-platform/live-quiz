@@ -139,6 +139,55 @@ func (r *Repository) FindByEmail(
 	return foundUser, nil
 }
 
+func (r *Repository) FindByID(
+	ctx context.Context,
+	userID string,
+) (user.User, error) {
+	const query = `
+		SELECT
+			u.id::text,
+			u.email,
+			u.password_hash,
+			u.display_name,
+			u.is_active,
+			u.created_at,
+			r.name
+		FROM users u
+		JOIN roles r ON r.id = u.role_id
+		WHERE u.id = $1
+	`
+
+	var foundUser user.User
+
+	err := r.pool.QueryRow(
+		ctx,
+		query,
+		userID,
+	).Scan(
+		&foundUser.ID,
+		&foundUser.Email,
+		&foundUser.PasswordHash,
+		&foundUser.DisplayName,
+		&foundUser.IsActive,
+		&foundUser.CreatedAt,
+		&foundUser.Role,
+	)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return user.User{}, user.ErrUserNotFound
+		}
+
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "22P02" {
+			return user.User{}, user.ErrUserNotFound
+		}
+
+		return user.User{}, fmt.Errorf("find user by id: %w", err)
+	}
+
+	return foundUser, nil
+}
+
 func (r *Repository) SetActive(
 	ctx context.Context,
 	userID string,

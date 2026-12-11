@@ -53,3 +53,15 @@ func (s *AccountManagementService) SetRole(
 
 	return s.repository.UpdateRole(ctx, targetUserID, role)
 }
+
+func (s *AccountManagementService) GetUser(
+	ctx context.Context,
+	userID string,
+) (User, error) {
+	userID = strings.TrimSpace(userID)
+	if userID == "" {
+		return User{}, ErrUserNotFound
+	}
+
+	return s.repository.FindByID(ctx, userID)
+}
