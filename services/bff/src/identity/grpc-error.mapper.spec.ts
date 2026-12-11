@@ -3,6 +3,7 @@ import {
   BadRequestException,
   ConflictException,
   ServiceUnavailableException,
+  ForbiddenException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { status as GrpcStatus } from '@grpc/grpc-js';
@@ -25,6 +26,15 @@ describe('mapIdentityGrpcError', () => {
         details: 'email: already exists',
       }),
     ).toThrow(ConflictException);
+  });
+
+  it('maps PERMISSION_DENIED to 403', () => {
+    expect(() =>
+      mapIdentityGrpcError({
+        code: GrpcStatus.PERMISSION_DENIED,
+        details: 'administrator role required',
+      }),
+    ).toThrow(ForbiddenException);
   });
 
   it('maps UNAUTHENTICATED to 401', () => {

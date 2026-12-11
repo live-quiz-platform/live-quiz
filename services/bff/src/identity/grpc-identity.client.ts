@@ -6,12 +6,15 @@ import * as grpc from '@grpc/grpc-js';
 import * as protoLoader from '@grpc/proto-loader';
 import {
   AuthSession,
+  CallerIdentity,
   IdentityClient,
   LoginInput,
   LogoutInput,
   RefreshInput,
   RegisterInput,
   RegisteredUser,
+  SetAccountStatusInput,
+  SetUserRoleInput,
 } from './identity.client';
 import { mapIdentityGrpcError } from './grpc-error.mapper';
 
@@ -58,11 +61,25 @@ type GrpcUnaryNoMeta<TReq, TRes> = (
   callback: (error: grpc.ServiceError | null, response: TRes) => void,
 ) => void;
 
+type GrpcUnaryWithMeta<TReq, TRes> = (
+  request: TReq,
+  metadata: grpc.Metadata,
+  callback: (error: grpc.ServiceError | null, response: TRes) => void,
+) => void;
+
 type IdentityServiceClient = {
   register: GrpcUnaryNoMeta<RegisterRequest, RegisterResponse>;
   login: GrpcUnaryNoMeta<LoginRequest, AuthSessionResponse>;
   refreshToken: GrpcUnaryNoMeta<RefreshTokenRequest, AuthSessionResponse>;
   logout: GrpcUnaryNoMeta<LogoutRequest, LogoutResponse>;
+  setAccountStatus: GrpcUnaryWithMeta<
+    { userId: string; isActive: boolean },
+    { userId?: string; isActive?: boolean }
+  >;
+  setUserRole: GrpcUnaryWithMeta<
+    { userId: string; role: string },
+    { userId?: string; role?: string }
+  >;
   close: () => void;
 };
 
@@ -125,6 +142,50 @@ export class GrpcIdentityClient implements IdentityClient, OnModuleDestroy {
     }
   }
 
+  async setAccountStatus(
+    caller: CallerIdentity,
+    input: SetAccountStatusInput,
+  ): Promise<{ userId: string; isActive: boolean }> {
+    try {
+      const response = await this.unaryWithCaller(
+        this.getClient().setAccountStatus,
+        caller,
+        {
+          userId: input.userId,
+          isActive: input.isActive,
+        },
+      );
+      return {
+        userId: response.userId ?? input.userId,
+        isActive: Boolean(response.isActive),
+      };
+    } catch (error) {
+      mapIdentityGrpcError(error);
+    }
+  }
+
+  async setUserRole(
+    caller: CallerIdentity,
+    input: SetUserRoleInput,
+  ): Promise<{ userId: string; role: string }> {
+    try {
+      const response = await this.unaryWithCaller(
+        this.getClient().setUserRole,
+        caller,
+        {
+          userId: input.userId,
+          role: input.role,
+        },
+      );
+      return {
+        userId: response.userId ?? input.userId,
+        role: response.role ?? input.role,
+      };
+    } catch (error) {
+      mapIdentityGrpcError(error);
+    }
+  }
+
   onModuleDestroy() {
     this.client?.close();
   }
@@ -136,6 +197,27 @@ export class GrpcIdentityClient implements IdentityClient, OnModuleDestroy {
     const client = this.getClient();
     return new Promise((resolvePromise, reject) => {
       method.call(client, request, (error, response) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+        resolvePromise(response);
+      });
+    });
+  }
+
+  private unaryWithCaller<TReq, TRes>(
+    method: GrpcUnaryWithMeta<TReq, TRes>,
+    caller: CallerIdentity,
+    request: TReq,
+  ): Promise<TRes> {
+    const client = this.getClient();
+    const metadata = new grpc.Metadata();
+    metadata.set('user_id', caller.userId);
+    metadata.set('role', caller.role);
+
+    return new Promise((resolvePromise, reject) => {
+      method.call(client, request, metadata, (error, response) => {
         if (error) {
           reject(error);
           return;
