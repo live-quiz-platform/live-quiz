@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from typing import Any
 
 from bson import ObjectId
@@ -99,3 +101,7 @@ class MongoQuestionRepository:
         total = self._col.count_documents(query)
         cursor = self._col.find(query).sort("_id", 1).skip(skip).limit(limit)
         return [_from_document(d) for d in cursor], total
+
+    def export(self, owner_id: str) -> list[Question]:
+        cursor = self._col.find({"ownerId": owner_id}).sort("_id", 1)
+        return [_from_document(doc) for doc in cursor]

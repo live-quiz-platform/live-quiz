@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+import json
 from typing import Protocol
 
 from quiz_bank.questions.domain.question import (
@@ -6,7 +9,7 @@ from quiz_bank.questions.domain.question import (
     Question,
     QuestionType,
 )
-from quiz_bank.shared.errors import not_found
+from quiz_bank.shared.errors import ValidationError, not_found
 
 DEFAULT_PAGE_SIZE = 20
 MAX_PAGE_SIZE = 100
@@ -22,6 +25,8 @@ class QuestionRepository(Protocol):
     def delete(self, question_id: str, owner_id: str) -> bool: ...
 
     def list(self, owner_id: str, skip: int, limit: int) -> tuple[list[Question], int]: ...
+
+    def export(self, owner_id: str) -> list[Question]: ...
 
 
 class QuestionService:
@@ -71,3 +76,75 @@ class QuestionService:
             page_size = DEFAULT_PAGE_SIZE
         page_size = min(page_size, MAX_PAGE_SIZE)
         return self._repo.list(owner_id, (page - 1) * page_size, page_size)
+
+    def import_json(self, owner_id: str, json_text: str) -> tuple[int, list[tuple[int, list[str]]]]:
+        try:
+            raw_items = json.loads(json_text)
+        except json.JSONDecodeError:
+            return 0, [(0, ["json: format invalid"])]
+        if not isinstance(raw_items, list):
+            return 0, [(0, ["json: trebuie sa fie un array"])]
+
+        imported = 0
+        errors: list[tuple[int, list[str]]] = []
+        for position, raw in enumerate(raw_items, start=1):
+            if not isinstance(raw, dict):
+                errors.append((position, ["item: trebuie sa fie un obiect"]))
+                continue
+
+            try:
+                type_value = str(raw.get("type", "")).upper()
+                question_type = QuestionType(type_value)
+            except ValueError:
+                errors.append((position, ["type: este obligatoriu sau invalid"]))
+                continue
+
+            difficulty = None
+            if raw.get("difficulty"):
+                try:
+                    difficulty = Difficulty(str(raw["difficulty"]).upper())
+                except ValueError:
+                    errors.append((position, ["difficulty: este invalida"]))
+                    continue
+
+            try:
+                options = [
+                    OptionInput(
+                        text=str(option.get("text", "")),
+                        is_correct=bool(option.get("isCorrect", False)),
+                    )
+                    for option in raw.get("options", [])
+                    if isinstance(option, dict)
+                ]
+                self.create(
+                    owner_id,
+                    question_type,
+                    str(raw.get("text", "")),
+                    options,
+                    difficulty=difficulty,
+                    tags=[str(tag) for tag in raw.get("tags", [])]
+                    if isinstance(raw.get("tags", []), list)
+                    else [],
+                )
+                imported += 1
+            except ValidationError as exc:
+                errors.append((position, exc.errors))
+
+        return imported, errors
+
+    def export(self, owner_id: str) -> str:
+        questions = self._repo.export(owner_id)
+        data = [
+            {
+                "type": question.type.value,
+                "text": question.text,
+                "options": [
+                    {"text": option.text, "isCorrect": option.is_correct}
+                    for option in question.options
+                ],
+                "difficulty": question.difficulty.value if question.difficulty else None,
+                "tags": list(question.tags),
+            }
+            for question in questions
+        ]
+        return json.dumps(data, ensure_ascii=False)
