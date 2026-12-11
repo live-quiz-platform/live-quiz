@@ -8,6 +8,7 @@ import (
 type Repository interface {
 	Create(ctx context.Context, newUser User) (User, error)
 	FindByEmail(ctx context.Context, email string) (User, error)
+	FindByID(ctx context.Context, userID string) (User, error)
 
 	SetActive(ctx context.Context, userID string, isActive bool) error
 	UpdateRole(ctx context.Context, userID string, role string) error

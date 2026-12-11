@@ -79,6 +79,23 @@ func (r *FakeRepository) FindByEmail(
 	return r.foundUser, nil
 }
 
+func (r *FakeRepository) FindByID(
+	ctx context.Context,
+	userID string,
+) (User, error) {
+	r.findCalled = true
+
+	if r.findErr != nil {
+		return User{}, r.findErr
+	}
+
+	if r.foundUser.ID == "" || r.foundUser.ID != userID {
+		return User{}, ErrUserNotFound
+	}
+
+	return r.foundUser, nil
+}
+
 func (r *FakeRepository) CreateRefreshToken(
 	ctx context.Context,
 	token RefreshToken,

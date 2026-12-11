@@ -222,3 +222,29 @@ func TestSetRole_InvalidRole(t *testing.T) {
 		t.Error("repository.UpdateRole should not be called")
 	}
 }
+
+func TestAccountManagementService_GetUser(t *testing.T) {
+	expected := User{
+		ID:          "user-123",
+		Email:       "prof@example.com",
+		DisplayName: "Prof One",
+		Role:        "professor",
+		IsActive:    true,
+	}
+
+	repository := &FakeRepository{foundUser: expected}
+	service := NewAccountManagementService(repository)
+
+	got, err := service.GetUser(context.Background(), "  user-123  ")
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	if got.ID != expected.ID || got.Role != expected.Role {
+		t.Errorf("unexpected user returned: %+v", got)
+	}
+
+	if _, err := service.GetUser(context.Background(), "   "); !errors.Is(err, ErrUserNotFound) {
+		t.Errorf("expected ErrUserNotFound for empty user ID, got %v", err)
+	}
+}

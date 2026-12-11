@@ -3,6 +3,7 @@ package grpcserver
 import (
 	"context"
 	"errors"
+	"strings"
 
 	identityv1 "github.com/live-quiz-platform/live-quiz/services/identity/api/identity/v1"
 	"github.com/live-quiz-platform/live-quiz/services/identity/internal/token"
@@ -264,6 +265,37 @@ func (s *Server) SetUserRole(
 	return &identityv1.SetUserRoleResponse{
 		UserId: req.GetUserId(),
 		Role:   req.GetRole(),
+	}, nil
+}
+
+func (s *Server) GetUser(
+	ctx context.Context,
+	req *identityv1.GetUserRequest,
+) (*identityv1.GetUserResponse, error) {
+	if req == nil {
+		return nil, status.Error(codes.InvalidArgument, "request is required")
+	}
+
+	userID := strings.TrimSpace(req.GetUserId())
+	if userID == "" {
+		return nil, status.Error(codes.InvalidArgument, "user_id is required")
+	}
+
+	foundUser, err := s.accountManagementService.GetUser(ctx, userID)
+	if err != nil {
+		if errors.Is(err, user.ErrUserNotFound) {
+			return nil, status.Error(codes.NotFound, "user not found")
+		}
+
+		return nil, status.Error(codes.Internal, "user lookup failed")
+	}
+
+	return &identityv1.GetUserResponse{
+		UserId:      foundUser.ID,
+		Email:       foundUser.Email,
+		DisplayName: foundUser.DisplayName,
+		Role:        foundUser.Role,
+		IsActive:    foundUser.IsActive,
 	}, nil
 }
 
