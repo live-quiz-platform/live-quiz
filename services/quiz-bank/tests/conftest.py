@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import copy
 from uuid import uuid4
 
@@ -36,6 +38,10 @@ class InMemoryQuestionRepository:
     def list(self, owner_id: str, skip: int, limit: int) -> tuple[list[Question], int]:
         mine = [q for q in self.items.values() if q.owner_id == owner_id]
         return [copy.deepcopy(q) for q in mine[skip : skip + limit]], len(mine)
+
+    def export(self, owner_id: str) -> list[Question]:
+        mine = [q for q in self.items.values() if q.owner_id == owner_id]
+        return [copy.deepcopy(q) for q in mine]
 
 
 class InMemoryQuizRepository:

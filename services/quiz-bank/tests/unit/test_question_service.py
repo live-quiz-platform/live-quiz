@@ -1,7 +1,9 @@
+import json
+
 import pytest
 
 from quiz_bank.questions.application.question_service import QuestionService
-from quiz_bank.questions.domain.question import OptionInput, QuestionType
+from quiz_bank.questions.domain.question import Difficulty, OptionInput, QuestionType
 from quiz_bank.shared.errors import DomainError, ErrorCode, ValidationError
 
 OPTIONS = [OptionInput("3", False), OptionInput("4", True)]
@@ -98,3 +100,132 @@ def test_list_normalizeaza_parametrii_invalizi(service):
     assert len(items) == 1
     items, _ = service.list("u1", page=1, page_size=1000)
     assert len(items) == 1
+
+
+def test_export_exporta_doar_campurile_reimportabile(service):
+    service.create(
+        "u1",
+        QuestionType.SINGLE_CHOICE,
+        "2+2?",
+        OPTIONS,
+        difficulty=Difficulty.EASY,
+        tags=["mate", "aritmetica"],
+    )
+    create(service, owner="u2", text="altcineva")
+
+    exported = json.loads(service.export("u1"))
+
+    assert exported == [
+        {
+            "type": "SINGLE_CHOICE",
+            "text": "2+2?",
+            "options": [
+                {"text": "3", "isCorrect": False},
+                {"text": "4", "isCorrect": True},
+            ],
+            "difficulty": "EASY",
+            "tags": ["mate", "aritmetica"],
+        }
+    ]
+
+
+def test_export_fara_intrebari_returneaza_json_array_gol(service):
+    assert json.loads(service.export("u1")) == []
+
+
+def test_import_importa_valid_si_raporteaza_invalidul(service):
+    payload = json.dumps([
+        {
+            "type": "SINGLE_CHOICE",
+            "text": "Valida",
+            "options": [{"text": "A"}, {"text": "B", "isCorrect": True}],
+            "difficulty": "EASY",
+            "tags": ["mate"],
+        },
+        {
+            "type": "SINGLE_CHOICE",
+            "text": "",
+            "options": [{"text": "A", "isCorrect": True}],
+            "difficulty": "EASY",
+            "tags": [],
+        },
+    ])
+
+    imported, errors = service.import_json("u1", payload)
+
+    assert imported == 1
+    assert errors[0][0] == 2
+    assert "text: nu poate fi gol" in errors[0][1]
+    assert len(service.list("u1", 1, 20)[0]) == 1
+
+
+def test_import_json_invalid_nu_salveaza_nimic(service):
+    imported, errors = service.import_json("u1", "nu este json")
+
+    assert imported == 0
+    assert errors == [(0, ["json: format invalid"])]
+
+
+def test_import_salveaza_doar_validul_pe_ownerul_importator(service):
+    payload = json.dumps([
+        {
+            "type": "SINGLE_CHOICE",
+            "text": "Valida 1",
+            "options": [{"text": "A"}, {"text": "B", "isCorrect": True}],
+            "difficulty": "EASY",
+            "tags": ["mate"],
+        },
+        {
+            "type": "SINGLE_CHOICE",
+            "text": "Valida 2",
+            "options": [{"text": "Da", "isCorrect": True}, {"text": "Nu"}],
+            "difficulty": "MEDIUM",
+            "tags": ["logica"],
+        },
+        {
+            "type": "SINGLE_CHOICE",
+            "text": "",
+            "options": [{"text": "A", "isCorrect": True}],
+        },
+    ])
+
+    imported, errors = service.import_json("u1", payload)
+
+    assert imported == 2
+    assert len(errors) == 1
+    u1_items, u1_total = service.list("u1", 1, 20)
+    u2_items, u2_total = service.list("u2", 1, 20)
+    assert u1_total == 2
+    assert {question.text for question in u1_items} == {"Valida 1", "Valida 2"}
+    assert u2_total == 0
+    assert u2_items == []
+
+
+def test_export_reimport_pastreaza_campurile_reimportabile(service):
+    original = service.create(
+        "u1",
+        QuestionType.SINGLE_CHOICE,
+        "2+2?",
+        OPTIONS,
+        difficulty=Difficulty.EASY,
+        tags=["mate", "aritmetica"],
+    )
+    payload = service.export("u1")
+
+    service.delete("u1", original.id)
+    imported, errors = service.import_json("u1", payload)
+
+    assert imported == 1
+    assert errors == []
+    restored = service.list("u1", 1, 20)[0][0]
+    assert restored.type == original.type
+    assert restored.text == original.text
+    assert [
+        {"text": option.text, "isCorrect": option.is_correct}
+        for option in restored.options
+    ] == [
+        {"text": "3", "isCorrect": False},
+        {"text": "4", "isCorrect": True},
+    ]
+    assert restored.difficulty == original.difficulty
+    assert restored.tags == original.tags

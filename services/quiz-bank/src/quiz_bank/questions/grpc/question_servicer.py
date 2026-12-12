@@ -94,3 +94,22 @@ class QuestionServicer(pb_grpc.QuestionServiceServicer):
         return pb.ListQuestionsResponse(
             questions=[question_to_pb(q) for q in questions], total=total
         )
+
+    @translate_errors
+    def ExportQuestions(self, request, context: grpc.ServicerContext):
+        exported = self._service.export(identity_from(context).user_id)
+        return pb.ExportQuestionsResponse(json=exported)
+
+    @translate_errors
+    def ImportQuestions(self, request, context: grpc.ServicerContext):
+        imported, errors = self._service.import_json(
+            identity_from(context).user_id,
+            request.json,
+        )
+        return pb.ImportQuestionsResponse(
+            imported=imported,
+            errors=[
+                pb.ImportQuestionError(position=position, errors=item_errors)
+                for position, item_errors in errors
+            ],
+        )
