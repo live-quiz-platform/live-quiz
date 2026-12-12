@@ -50,6 +50,18 @@ describe('QuestionService', () => {
     expect(received).toHaveBeenCalledWith(created);
   });
 
+  it('uses the BFF import and export contracts', () => {
+    service.export().subscribe();
+    const exportRequest = http.expectOne('/api/questions/export');
+    expect(exportRequest.request.headers.get('Authorization')).toBe('Bearer access-1');
+    exportRequest.flush({ json: '[]' });
+    service.import('[]').subscribe();
+    const importRequest = http.expectOne('/api/questions/import');
+    expect(importRequest.request.method).toBe('POST');
+    expect(importRequest.request.body).toEqual({ json: '[]' });
+    importRequest.flush({ imported: 0, errors: [] });
+  });
+
   it.each([400, 403, 404])('preserves the BFF message for status %s', (status) => {
     const error = new HttpErrorResponse({ status, error: { message: 'A useful BFF message.' } });
     expect(questionErrorMessage(error)).toBe('A useful BFF message.');

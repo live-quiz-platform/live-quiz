@@ -23,6 +23,16 @@ export class QuestionService {
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`/api/questions/${encodeURIComponent(id)}`, { timeout: 15000 });
   }
+
+  export() {
+    return this.http.get<{ json: string }>('/api/questions/export', { timeout: 15000 });
+  }
+
+  import(json: string) {
+    return this.http.post<{ imported: number; errors: Array<{ position: number; errors: string[] }> }>(
+      '/api/questions/import', { json }, { timeout: 15000 }
+    );
+  }
 }
 
 export function questionErrorMessage(error: unknown): string {
