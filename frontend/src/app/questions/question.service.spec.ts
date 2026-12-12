@@ -62,7 +62,7 @@ describe('QuestionService', () => {
     importRequest.flush({ imported: 0, errors: [] });
   });
 
-  it.each([400, 403, 404])('preserves the BFF message for status %s', (status) => {
+  it.each([400, 403, 404, 409, 412])('preserves the BFF message for status %s', (status) => {
     const error = new HttpErrorResponse({ status, error: { message: 'A useful BFF message.' } });
     expect(questionErrorMessage(error)).toBe('A useful BFF message.');
   });

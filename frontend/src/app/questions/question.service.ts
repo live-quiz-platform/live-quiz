@@ -39,7 +39,7 @@ export function questionErrorMessage(error: unknown): string {
   if (!(error instanceof HttpErrorResponse)) {
     return 'Something went wrong. Please try again.';
   }
-  if ([400, 403, 404].includes(error.status)) {
+  if ([400, 403, 404, 409, 412].includes(error.status)) {
     const message: unknown = error.error?.message;
     if (typeof message === 'string' && message.trim()) return message;
     if (Array.isArray(message)) {
