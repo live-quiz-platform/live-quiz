@@ -44,10 +44,7 @@ summary { width: fit-content; color: #235caa; cursor: pointer; }
 @media (max-width: 450px) { .question-card { padding: 20px; } .pagination .secondary-button { padding: 10px 15px; } }
 
 .success-message { margin: 0 0 20px; color: #286047; font-size: 13px; line-height: 1.7; }
-.transfer-actions { display: flex; gap: 10px; margin-bottom: 20px; }
-.transfer-actions input { position: absolute; width: 1px; opacity: 0; }
-.transfer-actions input:focus-visible + label { outline: 2px solid; }
-.import-issues { padding: 14px; margin-bottom: 20px; border-radius: 12px; background: #fff1f1; color: #9c2c37; }
+.transfer-actions { display: flex; }
 
 .question-actions .edit-question { color: #235caa; cursor: pointer; }
 .edit-question:hover { text-decoration: underline; text-underline-offset: 3px; }
