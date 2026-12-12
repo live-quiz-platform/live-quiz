@@ -29,6 +29,8 @@ export class QuestionBankPage implements OnInit {
   protected readonly editingQuestion = signal<Question | null>(null);
   protected readonly questionToDelete = signal<Question | null>(null);
   protected readonly savingQuestion = signal(false);
+  protected readonly deletingQuestion = signal(false);
+  protected readonly deleteError = signal('');
   protected readonly formError = signal('');
   protected readonly successMessage = signal('');
   protected readonly questions = signal<Question[]>([]);
@@ -118,21 +120,48 @@ export class QuestionBankPage implements OnInit {
   }
 
   protected createQuestion(question: CreateQuestionRequest): void {
-    if (this.savingQuestion() || this.editingQuestion() || !this.showForm() || this.user()?.role !== 'professor') return;
+    if (this.savingQuestion() || !this.showForm() || this.user()?.role !== 'professor') return;
+    const editing = this.editingQuestion();
     this.savingQuestion.set(true);
     this.formError.set('');
-    this.questionService.create(question).pipe(
+    const request = editing ? this.questionService.update(editing.id, question) : this.questionService.create(question);
+    request.pipe(
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.savingQuestion.set(false))
     ).subscribe({
       next: () => {
         this.showForm.set(false);
         this.editingQuestion.set(null);
-        this.successMessage.set('Question created successfully.');
-        this.loadQuestions(1);
+        this.successMessage.set(editing ? 'Question updated successfully.' : 'Question created successfully.');
+        this.loadQuestions(editing ? this.page() : 1);
       },
       error: (error: HttpErrorResponse) => {
         if (!this.handleSessionError(error)) this.formError.set(questionErrorMessage(error));
+      }
+    });
+  }
+
+  protected openDelete(question: Question): void {
+    if (this.deletingQuestion() || this.user()?.role !== 'professor') return;
+    this.deleteError.set('');
+    this.questionToDelete.set(question);
+  }
+
+  protected deleteQuestion(id: string): void {
+    if (this.deletingQuestion() || this.questionToDelete()?.id !== id || this.user()?.role !== 'professor') return;
+    this.deletingQuestion.set(true);
+    this.deleteError.set('');
+    this.questionService.delete(id).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.deletingQuestion.set(false))
+    ).subscribe({
+      next: () => {
+        this.questionToDelete.set(null);
+        this.successMessage.set('Question deleted successfully.');
+        this.loadQuestions(this.page());
+      },
+      error: (error: HttpErrorResponse) => {
+        if (!this.handleSessionError(error)) this.deleteError.set(questionErrorMessage(error));
       }
     });
   }

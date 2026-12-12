@@ -15,6 +15,14 @@ export class QuestionService {
   create(question: CreateQuestionRequest): Observable<Question> {
     return this.http.post<Question>('/api/questions', question, { timeout: 15000 });
   }
+
+  update(id: string, question: CreateQuestionRequest): Observable<Question> {
+    return this.http.put<Question>(`/api/questions/${encodeURIComponent(id)}`, question, { timeout: 15000 });
+  }
+
+  delete(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/questions/${encodeURIComponent(id)}`, { timeout: 15000 });
+  }
 }
 
 export function questionErrorMessage(error: unknown): string {

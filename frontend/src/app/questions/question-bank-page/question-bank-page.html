@@ -17,7 +17,7 @@
         </header>
         @if (successMessage()) { <p class="success-message" role="status">{{ successMessage() }}</p> }
         @if (showForm()) {
-          <app-question-form [question]="editingQuestion()" [saving]="savingQuestion()" [canSave]="!editingQuestion()" [errorMessage]="formError()" (saveQuestion)="createQuestion($event)" (cancelled)="cancelForm()" />
+          <app-question-form [question]="editingQuestion()" [saving]="savingQuestion()" [errorMessage]="formError()" (saveQuestion)="createQuestion($event)" (cancelled)="cancelForm()" />
         } @else {
         @if (loading()) {
           <div class="state-panel" role="status">Loading your questions...</div>
@@ -35,7 +35,7 @@
                   <h3 [id]="'question-' + question.id">{{ question.text }}</h3>
                   @if (question.tags.length) { <ul class="tag-list" aria-label="Tags">@for (tag of question.tags; track $index) { <li>{{ tag }}</li> }</ul> }
                   <details><summary>View answers ({{ question.options.length }})</summary><ol class="answer-list">@for (option of question.options; track $index; let optionIndex = $index) { <li><span>{{ optionText(question, optionIndex) }}</span>@if (option.isCorrect) { <span class="correct-answer">Correct</span> }</li> }</ol></details>
-                  <div class="question-actions"><button class="edit-question" type="button" (click)="openForm(question)" [attr.aria-label]="'Edit question ' + ((page() - 1) * pageSize + index + 1)">Edit</button><button class="delete-question" type="button" (click)="questionToDelete.set(question)" [attr.aria-label]="'Delete question ' + ((page() - 1) * pageSize + index + 1)">Delete</button></div>
+                  <div class="question-actions"><button class="edit-question" type="button" (click)="openForm(question)" [attr.aria-label]="'Edit question ' + ((page() - 1) * pageSize + index + 1)">Edit</button><button class="delete-question" type="button" (click)="openDelete(question)" [attr.aria-label]="'Delete question ' + ((page() - 1) * pageSize + index + 1)">Delete</button></div>
                 </article>
               }
             </div>
@@ -46,5 +46,5 @@
       }
     </section>
   </div>
-  @if (questionToDelete(); as question) { <app-delete-question-dialog [question]="question" (cancelled)="questionToDelete.set(null)" /> }
+  @if (questionToDelete(); as question) { <app-delete-question-dialog [question]="question" [canDelete]="true" [pending]="deletingQuestion()" [errorMessage]="deleteError()" (cancelled)="questionToDelete.set(null)" (confirmed)="deleteQuestion($event)" /> }
 </main>

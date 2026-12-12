@@ -106,7 +106,7 @@ describe('QuestionBankPage', () => {
     expect(element.querySelector('[role="alert"]')).toBeNull();
   });
 
-  it('opens an existing question for review without sending an update or a new creation request', () => {
+  it('updates an existing question through the BFF', () => {
     verifyInstructor();
     http.expectOne('/api/questions?page=1&pageSize=10').flush({ questions: [question], total: 1 });
     fixture.detectChanges();
@@ -115,14 +115,17 @@ describe('QuestionBankPage', () => {
     expect(element.querySelector('#editor-title')?.textContent).toBe('Edit question');
     const text = element.querySelector<HTMLTextAreaElement>('#question-text')!;
     expect(text.value).toBe(question.text);
-    text.value = 'An unsaved edit';
+    text.value = 'An updated question';
     text.dispatchEvent(new Event('input'));
     element.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    expect(element.querySelector<HTMLButtonElement>('.save-button')!.disabled).toBe(true);
-    http.expectNone(request => request.url.startsWith('/api/questions'));
-    element.querySelector<HTMLButtonElement>('.cancel-button')!.click();
+    const update = http.expectOne('/api/questions/q1');
+    expect(update.request.method).toBe('PUT');
+    expect(update.request.body.text).toBe('An updated question');
+    update.flush({ ...question, text: 'An updated question' });
+    http.expectOne('/api/questions?page=1&pageSize=10').flush({ questions: [{ ...question, text: 'An updated question' }], total: 1 });
     fixture.detectChanges();
-    expect(element.querySelector('.question-card h3')?.textContent).toBe(question.text);
+    expect(element.querySelector('.question-card h3')?.textContent).toBe('An updated question');
+    expect(element.querySelector('.success-message')?.textContent).toBe('Question updated successfully.');
     expect(element.querySelector('[role="alert"]')).toBeNull();
   });
 
@@ -221,12 +224,29 @@ describe('QuestionBankPage', () => {
     element.querySelector<HTMLButtonElement>('.delete-question')!.click();
     fixture.detectChanges();
     expect(element.querySelector('.question-preview')?.textContent).toContain(question.text);
-    expect(element.querySelector<HTMLButtonElement>('.delete-button')!.disabled).toBe(true);
+    expect(element.querySelector<HTMLButtonElement>('.delete-button')!.disabled).toBe(false);
     element.querySelector<HTMLButtonElement>('app-delete-question-dialog .cancel-button')!.click();
     fixture.detectChanges();
     expect(element.querySelector('app-delete-question-dialog')).toBeNull();
     expect(element.querySelector('.question-card h3')?.textContent).toBe(question.text);
     expect(element.querySelector('.question-count')?.textContent).toContain('1 question');
     http.expectNone(request => request.url.startsWith('/api/questions'));
+  });
+
+  it('deletes a confirmed question and reloads the list', () => {
+    verifyInstructor();
+    http.expectOne('/api/questions?page=1&pageSize=10').flush({ questions: [question], total: 1 });
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('.delete-question')!.click();
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('.delete-button')!.click();
+    const deletion = http.expectOne('/api/questions/q1');
+    expect(deletion.request.method).toBe('DELETE');
+    expect(deletion.request.headers.get('Authorization')).toBe('Bearer access-1');
+    deletion.flush(null, { status: 204, statusText: 'No Content' });
+    http.expectOne('/api/questions?page=1&pageSize=10').flush({ questions: [], total: 0 });
+    fixture.detectChanges();
+    expect(element.querySelector('app-delete-question-dialog')).toBeNull();
+    expect(element.querySelector('.success-message')?.textContent).toBe('Question deleted successfully.');
   });
 });
