@@ -59,7 +59,7 @@ describe('HomePage', () => {
     http.expectOne('/api/me').flush({userId:'user-1',role});
     fixture.detectChanges();
     const cardIds = [...element.querySelectorAll('.section-card')].map(card => card.getAttribute('data-section'));
-    const navIds = [...element.querySelectorAll('.reserved-link')].map(link => link.getAttribute('data-section'));
+    const navIds = [...element.querySelectorAll('.reserved-link, .section-navigation-link')].map(link => link.getAttribute('data-section'));
     expect(cardIds).toEqual(expected);
     expect(navIds).toEqual(expected);
   });
@@ -69,8 +69,8 @@ describe('HomePage', () => {
     fixture.detectChanges();
     const router = TestBed.inject(Router);
     vi.spyOn(router,'navigateByUrl').mockResolvedValue(true);
-    const buttons = [...element.querySelectorAll<HTMLButtonElement>('.reserved-link, .section-button')];
-    expect(buttons.length).toBe(10);
+    const buttons = [...element.querySelectorAll<HTMLButtonElement>('button.reserved-link, button.section-button')];
+    expect(buttons.length).toBe(8);
     for (const button of buttons) {
       expect(button.disabled).toBe(true);
       expect(button.getAttribute('aria-label')).toContain('coming soon');
