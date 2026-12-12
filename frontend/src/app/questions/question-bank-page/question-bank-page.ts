@@ -31,6 +31,8 @@ export class QuestionBankPage implements OnInit {
   protected readonly savingQuestion = signal(false);
   protected readonly deletingQuestion = signal(false);
   protected readonly deleteError = signal('');
+  protected readonly transferring = signal(false);
+  protected readonly importIssues = signal<string[]>([]);
   protected readonly formError = signal('');
   protected readonly successMessage = signal('');
   protected readonly questions = signal<Question[]>([]);
@@ -163,6 +165,46 @@ export class QuestionBankPage implements OnInit {
       error: (error: HttpErrorResponse) => {
         if (!this.handleSessionError(error)) this.deleteError.set(questionErrorMessage(error));
       }
+    });
+  }
+
+  protected exportQuestions(): void {
+    if (this.transferring() || this.user()?.role !== 'professor') return;
+    this.transferring.set(true);
+    this.listError.set('');
+    this.questionService.export().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: result => {
+        const url = URL.createObjectURL(new Blob([result.json], { type: 'application/json' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'questions.json';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 0);
+        this.transferring.set(false);
+      },
+      error: error => { this.listError.set(questionErrorMessage(error)); this.transferring.set(false); }
+    });
+  }
+
+  protected async importQuestions(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || this.transferring() || this.user()?.role !== 'professor') return;
+    this.transferring.set(true);
+    this.importIssues.set([]);
+    this.listError.set('');
+    let json: string;
+    try { json = await file.text(); }
+    catch { this.listError.set('Could not read the selected file.'); this.transferring.set(false); return; }
+    this.questionService.import(json).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: result => {
+        this.transferring.set(false);
+        this.successMessage.set(`${result.imported} ${result.imported === 1 ? 'question' : 'questions'} imported.`);
+        this.importIssues.set(result.errors.map(item => `Question ${item.position}: ${item.errors.join(', ')}`));
+        this.loadQuestions(1);
+      },
+      error: error => { this.listError.set(questionErrorMessage(error)); this.transferring.set(false); }
     });
   }
 

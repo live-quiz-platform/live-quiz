@@ -15,7 +15,9 @@
           <div><p class="eyebrow">YOUR TEACHING SPACE</p><h1 id="bank-title">Question bank</h1><p class="intro">Good questions start here. Keep yours in one place.</p></div>
           @if (!showForm()) { <button class="primary-button new-question-button" type="button" [disabled]="loading()" (click)="openForm()"><span aria-hidden="true">+</span> New question</button> }
         </header>
+        <div class="transfer-actions"><button class="secondary-button" type="button" [disabled]="transferring()" (click)="exportQuestions()">Export JSON</button><input id="import-questions" type="file" accept=".json,application/json" [disabled]="transferring()" (change)="importQuestions($event)" /><label class="secondary-button" for="import-questions">Import JSON</label></div>
         @if (successMessage()) { <p class="success-message" role="status">{{ successMessage() }}</p> }
+        @if (importIssues().length) { <div class="import-issues" role="alert"><p>Some questions could not be imported.</p><ul>@for (issue of importIssues(); track $index) { <li>{{ issue }}</li> }</ul></div> }
         @if (showForm()) {
           <app-question-form [question]="editingQuestion()" [saving]="savingQuestion()" [errorMessage]="formError()" (saveQuestion)="createQuestion($event)" (cancelled)="cancelForm()" />
         } @else {
