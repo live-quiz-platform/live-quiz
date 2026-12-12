@@ -1,0 +1,98 @@
+syntax = "proto3";
+
+package course.v1;
+
+// Course represents a university course managed by an administrator
+// and taught by an assigned professor.
+message Course {
+  string id = 1;
+  string name = 2;
+  string enrollment_code = 3;
+  string professor_id = 4;
+  string created_at = 5;
+  string updated_at = 6;
+}
+
+// Group represents a student group belonging to a specific course.
+message Group {
+  string id = 1;
+  string course_id = 2;
+  string name = 3;
+  string created_at = 4;
+  string updated_at = 5;
+}
+
+message CreateCourseRequest {
+  string name = 1;
+  string professor_id = 2;
+}
+
+message CreateCourseResponse {
+  Course course = 1;
+}
+
+message GetCourseRequest {
+  string id = 1;
+}
+
+message GetCourseResponse {
+  Course course = 1;
+}
+
+message ListCoursesRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string professor_id = 3;
+}
+
+message ListCoursesResponse {
+  repeated Course courses = 1;
+  int32 total = 2;
+}
+
+message CreateGroupRequest {
+  string course_id = 1;
+  string name = 2;
+}
+
+message CreateGroupResponse {
+  Group group = 1;
+}
+
+message GetGroupRequest {
+  string id = 1;
+}
+
+message GetGroupResponse {
+  Group group = 1;
+}
+
+message ListCourseGroupsRequest {
+  string course_id = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+}
+
+message ListCourseGroupsResponse {
+  repeated Group groups = 1;
+  int32 total = 2;
+}
+
+// CourseService manages courses and their groups.
+//
+// gRPC status code mapping:
+// - UNAUTHENTICATED: missing caller identity metadata (x-user-id / x-user-role).
+// - PERMISSION_DENIED: caller lacks required role (administrator for write ops).
+// - INVALID_ARGUMENT: invalid request payload (e.g., empty name, invalid UUID).
+// - NOT_FOUND: course, group, or assigned professor not found.
+// - ALREADY_EXISTS: duplicate course name or duplicate group name within course.
+// - FAILED_PRECONDITION: assigned user is inactive or does not have professor role.
+// - UNAVAILABLE: Identity service is unreachable when verifying the professor.
+service CourseService {
+  rpc CreateCourse(CreateCourseRequest) returns (CreateCourseResponse);
+  rpc GetCourse(GetCourseRequest) returns (GetCourseResponse);
+  rpc ListCourses(ListCoursesRequest) returns (ListCoursesResponse);
+  rpc CreateGroup(CreateGroupRequest) returns (CreateGroupResponse);
+  rpc GetGroup(GetGroupRequest) returns (GetGroupResponse);
+  rpc ListCourseGroups(ListCourseGroupsRequest) returns (ListCourseGroupsResponse);
+}

@@ -546,6 +546,21 @@ func (m *mockUserRepository) UpdateRole(
 	return m.updateRoleErr
 }
 
+func (m *mockUserRepository) FindByID(
+	ctx context.Context,
+	userID string,
+) (user.User, error) {
+	if m.err != nil {
+		return user.User{}, m.err
+	}
+
+	if m.foundUser.ID == "" || m.foundUser.ID != userID {
+		return user.User{}, user.ErrUserNotFound
+	}
+
+	return m.foundUser, nil
+}
+
 func contextWithCaller(userID, role string) context.Context {
 	return metadata.NewIncomingContext(
 		context.Background(),
@@ -775,5 +790,61 @@ func TestSetUserRole_InvalidRole(t *testing.T) {
 
 	if repository.updateRoleCalled {
 		t.Error("repository.UpdateRole should not be called")
+	}
+}
+
+func TestGetUser_Success(t *testing.T) {
+	repository := &mockUserRepository{
+		foundUser: user.User{
+			ID:          "prof-1",
+			Email:       "prof@example.com",
+			DisplayName: "Prof Test",
+			Role:        "professor",
+			IsActive:    true,
+		},
+	}
+	server := newTestServer(repository)
+
+	response, err := server.GetUser(
+		context.Background(),
+		&identityv1.GetUserRequest{UserId: "prof-1"},
+	)
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	if response.GetUserId() != "prof-1" ||
+		response.GetRole() != "professor" ||
+		!response.GetIsActive() ||
+		response.GetEmail() != "prof@example.com" {
+		t.Errorf("unexpected response: %+v", response)
+	}
+}
+
+func TestGetUser_NotFound(t *testing.T) {
+	repository := &mockUserRepository{}
+	server := newTestServer(repository)
+
+	_, err := server.GetUser(
+		context.Background(),
+		&identityv1.GetUserRequest{UserId: "missing-id"},
+	)
+
+	if status.Code(err) != codes.NotFound {
+		t.Errorf("expected NotFound, got %v", status.Code(err))
+	}
+}
+
+func TestGetUser_MissingUserID(t *testing.T) {
+	repository := &mockUserRepository{}
+	server := newTestServer(repository)
+
+	_, err := server.GetUser(
+		context.Background(),
+		&identityv1.GetUserRequest{UserId: "   "},
+	)
+
+	if status.Code(err) != codes.InvalidArgument {
+		t.Errorf("expected InvalidArgument, got %v", status.Code(err))
 	}
 }

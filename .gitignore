@@ -5,3 +5,14 @@ node_modules/
 dist/
 coverage/
 *.log
+
+# Course service generated artifacts
+services/course/.venv/
+services/course/**/__pycache__/
+services/course/**/*.py[cod]
+services/course/.pytest_cache/
+services/course/.ruff_cache/
+services/course/.coverage
+services/course/src/course_service.egg-info/
+services/course/src/course_service/generated/course/
+services/course/src/course_service/generated/identity/

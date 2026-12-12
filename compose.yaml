@@ -1,7 +1,7 @@
 
 services:
   postgres:
-    image: postgres:18.7-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
 
     environment:
@@ -28,7 +28,7 @@ services:
       start_period: 30s
 
   mongodb:
-    image: mongo:9.0.8
+    image: mongo:9.0.9
     restart: unless-stopped
 
     environment:
@@ -53,7 +53,7 @@ services:
       start_period: 30s
 
   redis:
-    image: redis:8.10.3-alpine
+    image: redis:8.12.2-alpine
     restart: unless-stopped
 
     command: ["redis-server", "--appendonly", "yes"]
@@ -131,7 +131,7 @@ services:
         condition: service_healthy
 
   identity-tls-init:
-    image: alpine:3.24.4
+    image: alpine:3.25
     restart: "no"
 
     entrypoint: ["/bin/sh", "-ec"]
@@ -203,6 +203,54 @@ services:
         condition: service_completed_successfully
       identity-tls-init:
         condition: service_completed_successfully
+
+  course-migrate:
+    image: migrate/migrate:v4.20.1
+    restart: "no"
+
+    command:
+      - "-path"
+      - "/migrations"
+      - "-database"
+      - "postgres://${POSTGRES_USER_COURSE:-course_app}:${COURSE_DB_PASSWORD}@postgres:5432/${POSTGRES_COURSE_DB:-course_db}?sslmode=disable"
+      - "up"
+
+    volumes:
+      - ./services/course/migrations:/migrations:ro
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  course:
+    build:
+      context: .
+      dockerfile: services/course/Dockerfile
+    restart: unless-stopped
+
+    environment:
+      COURSE_GRPC_PORT: "50053"
+      POSTGRES_HOST: postgres
+      POSTGRES_DB_PORT: 5432
+      POSTGRES_USER_COURSE: ${POSTGRES_USER_COURSE:-course_app}
+      COURSE_DB_PASSWORD: ${COURSE_DB_PASSWORD:?COURSE_DB_PASSWORD is required}
+      POSTGRES_COURSE_DB: ${POSTGRES_COURSE_DB:-course_db}
+      POSTGRES_SSL_MODE: disable
+      IDENTITY_GRPC_URL: ${IDENTITY_GRPC_URL:-identity:50051}
+      IDENTITY_TLS_CA_FILE: ${IDENTITY_TLS_CA_FILE:-/run/identity-tls/ca.crt}
+      IDENTITY_TLS_SERVER_NAME: ${IDENTITY_TLS_SERVER_NAME:-identity}
+
+    ports:
+      - "${COURSE_GRPC_PORT:-50053}:50053"
+
+    volumes:
+      - identity_tls:/run/identity-tls:ro
+
+    depends_on:
+      course-migrate:
+        condition: service_completed_successfully
+      identity:
+        condition: service_healthy
 
   bff:
     build:

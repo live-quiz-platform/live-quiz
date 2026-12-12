@@ -11,6 +11,7 @@ service IdentityService {
   rpc Logout(LogoutRequest) returns (LogoutResponse);
   rpc SetAccountStatus(SetAccountStatusRequest) returns (SetAccountStatusResponse);
   rpc SetUserRole(SetUserRoleRequest) returns (SetUserRoleResponse);
+  rpc GetUser(GetUserRequest) returns (GetUserResponse);
 }
 
 message RegisterRequest {
@@ -78,4 +79,16 @@ message SetUserRoleRequest {
 message SetUserRoleResponse {
   string user_id = 1;
   string role = 2;
+}
+
+message GetUserRequest {
+  string user_id = 1;
+}
+
+message GetUserResponse {
+  string user_id = 1;
+  string email = 2;
+  string display_name = 3;
+  string role = 4;
+  bool is_active = 5;
 }
