@@ -20,8 +20,8 @@ class CreateQuestionOptionDto {
 }
 
 export class CreateQuestionDto {
-  @IsIn(['SINGLE_CHOICE', 'TRUE_FALSE'])
-  type!: 'SINGLE_CHOICE' | 'TRUE_FALSE';
+  @IsIn(['SINGLE_CHOICE', 'TRUE_FALSE', 'MULTIPLE_CHOICE'])
+  type!: 'SINGLE_CHOICE' | 'TRUE_FALSE' | 'MULTIPLE_CHOICE';
 
   @IsString()
   @MinLength(1)

@@ -932,3 +932,35 @@ func TestRepository_SetActive_UserNotFound(t *testing.T) {
 		t.Errorf("expected ErrUserNotFound, got %v", err)
 	}
 }
+
+func TestRepository_FindByID_NotFoundAndInvalidUUID(t *testing.T) {
+	if os.Getenv("POSTGRES_HOST") == "" {
+		t.Skip("PostgreSQL environment variables are not configured")
+	}
+
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatalf("load config: %v", err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	pool, err := database.NewPostgresPool(ctx, cfg.Postgres)
+	if err != nil {
+		t.Fatalf("connect to PostgreSQL: %v", err)
+	}
+	t.Cleanup(pool.Close)
+
+	repo := NewRepository(pool)
+
+	_, err = repo.FindByID(ctx, "00000000-0000-0000-0000-000000000099")
+	if !errors.Is(err, user.ErrUserNotFound) {
+		t.Errorf("expected ErrUserNotFound for missing UUID, got %v", err)
+	}
+
+	_, err = repo.FindByID(ctx, "not-a-uuid")
+	if !errors.Is(err, user.ErrUserNotFound) {
+		t.Errorf("expected ErrUserNotFound for malformed UUID, got %v", err)
+	}
+}

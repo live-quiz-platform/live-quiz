@@ -12,6 +12,8 @@ describe('UsersService', () => {
     login: jest.fn(),
     refreshToken: jest.fn(),
     logout: jest.fn(),
+        setAccountStatus: jest.fn(),
+        setUserRole: jest.fn(),
   };
 
   const accessTokenVerifier = {
@@ -162,4 +164,39 @@ describe('UsersService', () => {
       'Bearer token',
     );
   });
+  it('sets account status through the identity client', async () => {
+    (accessTokenVerifier.verifyAuthorizationHeader as jest.Mock).mockReturnValue({
+      userId: 'admin-1',
+      role: 'administrator',
+    });
+    identityClient.setAccountStatus.mockResolvedValue({
+      userId: 'user-2',
+      isActive: false,
+    });
+
+    await expect(
+      service.setAccountStatus('Bearer token', 'user-2', { isActive: false }),
+    ).resolves.toEqual({ userId: 'user-2', isActive: false });
+
+    expect(identityClient.setAccountStatus).toHaveBeenCalledWith(
+      { userId: 'admin-1', role: 'administrator' },
+      { userId: 'user-2', isActive: false },
+    );
+  });
+
+  it('sets user role through the identity client', async () => {
+    (accessTokenVerifier.verifyAuthorizationHeader as jest.Mock).mockReturnValue({
+      userId: 'admin-1',
+      role: 'administrator',
+    });
+    identityClient.setUserRole.mockResolvedValue({
+      userId: 'user-2',
+      role: 'professor',
+    });
+
+    await expect(
+      service.setUserRole('Bearer token', 'user-2', { role: 'professor' }),
+    ).resolves.toEqual({ userId: 'user-2', role: 'professor' });
+  });
+
 });

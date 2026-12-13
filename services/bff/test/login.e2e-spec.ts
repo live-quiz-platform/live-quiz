@@ -18,6 +18,8 @@ describe('POST /api/auth/login (e2e)', () => {
     login: jest.fn(),
     refreshToken: jest.fn(),
     logout: jest.fn(),
+        setAccountStatus: jest.fn(),
+        setUserRole: jest.fn(),
   };
 
   beforeAll(async () => {

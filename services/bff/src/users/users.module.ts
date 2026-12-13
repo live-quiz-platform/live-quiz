@@ -15,5 +15,6 @@ import { UsersService } from './users.service';
       useClass: GrpcIdentityClient,
     },
   ],
+  exports: [AccessTokenVerifier],
 })
 export class UsersModule {}

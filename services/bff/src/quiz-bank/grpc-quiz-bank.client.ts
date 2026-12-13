@@ -10,11 +10,14 @@ import {
   CreateQuestionInput,
   CreateQuizInput,
   Difficulty,
+  ImportQuestionsResult,
+  ListQuestionsInput,
   Question,
   QuestionList,
   QuestionType,
   Quiz,
   QuizBankClient,
+  QuizList,
   QuizQuestion,
   QuizSettings,
 } from './quiz-bank.client';
@@ -28,19 +31,57 @@ type GrpcUnary<TReq, TRes> = (
 
 type QuestionServiceClient = {
   listQuestions: GrpcUnary<
-    { page?: number; pageSize?: number },
+    Record<string, unknown>,
     { questions: ProtoQuestion[]; total: number }
   >;
+  getQuestion: GrpcUnary<{ id: string }, { question: ProtoQuestion }>;
   createQuestion: GrpcUnary<
     Record<string, unknown>,
     { question: ProtoQuestion }
   >;
+  updateQuestion: GrpcUnary<
+    Record<string, unknown>,
+    { question: ProtoQuestion }
+  >;
+  deleteQuestion: GrpcUnary<{ id: string }, Record<string, never>>;
+  exportQuestions: GrpcUnary<Record<string, never>, { json?: string }>;
+  importQuestions: GrpcUnary<
+    { json: string },
+    {
+      imported?: number;
+      errors?: Array<{ position?: number; errors?: string[] }>;
+    }
+  >;
   close: () => void;
 };
-
 type QuizServiceClient = {
+  listQuizzes: GrpcUnary<
+    { page?: number; pageSize?: number },
+    { quizzes: ProtoQuiz[]; total: number }
+  >;
   getQuiz: GrpcUnary<{ id: string }, { quiz: ProtoQuiz }>;
   createQuiz: GrpcUnary<Record<string, unknown>, { quiz: ProtoQuiz }>;
+  updateQuizTitle: GrpcUnary<
+    { id: string; title: string },
+    { quiz: ProtoQuiz }
+  >;
+  addQuestionToQuiz: GrpcUnary<
+    { quizId: string; questionId: string },
+    { quiz: ProtoQuiz }
+  >;
+  removeQuestionFromQuiz: GrpcUnary<
+    { quizId: string; questionId: string },
+    { quiz: ProtoQuiz }
+  >;
+  reorderQuizQuestions: GrpcUnary<
+    { quizId: string; questionIds: string[] },
+    { quiz: ProtoQuiz }
+  >;
+  updateQuizSettings: GrpcUnary<
+    { quizId: string; settings: Record<string, unknown> },
+    { quiz: ProtoQuiz }
+  >;
+  deleteQuiz: GrpcUnary<{ id: string }, Record<string, never>>;
   close: () => void;
 };
 
@@ -95,21 +136,38 @@ export class GrpcQuizBankClient implements QuizBankClient, OnModuleDestroy {
 
   listQuestions(
     identity: CallerIdentity,
-    page = 1,
-    pageSize = 20,
+    input: ListQuestionsInput = {},
   ): Promise<QuestionList> {
     const client = this.getQuestionClient();
+    const request: Record<string, unknown> = {
+      page: input.page ?? 1,
+      pageSize: input.pageSize ?? 20,
+    };
+    if (input.text) {
+      request.text = input.text;
+    }
+    if (input.tag) {
+      request.tag = input.tag;
+    }
+    if (input.difficulty) {
+      request.difficulty = this.toProtoDifficulty(input.difficulty);
+    }
+
     return this.call(() =>
-      this.unary(client, client.listQuestions, identity, {
-        page,
-        pageSize,
-      }),
+      this.unary(client, client.listQuestions, identity, request),
     ).then((response) => ({
       questions: (response.questions ?? []).map((question) =>
         this.toQuestion(question),
       ),
       total: Number(response.total ?? 0),
     }));
+  }
+
+  getQuestion(identity: CallerIdentity, questionId: string): Promise<Question> {
+    const client = this.getQuestionClient();
+    return this.call(() =>
+      this.unary(client, client.getQuestion, identity, { id: questionId }),
+    ).then((response) => this.toQuestion(response.question));
   }
 
   createQuestion(
@@ -131,6 +189,73 @@ export class GrpcQuizBankClient implements QuizBankClient, OnModuleDestroy {
         tags: input.tags ?? [],
       }),
     ).then((response) => this.toQuestion(response.question));
+  }
+
+  updateQuestion(
+    identity: CallerIdentity,
+    questionId: string,
+    input: CreateQuestionInput,
+  ): Promise<Question> {
+    const client = this.getQuestionClient();
+    return this.call(() =>
+      this.unary(client, client.updateQuestion, identity, {
+        id: questionId,
+        type: this.toProtoQuestionType(input.type),
+        text: input.text,
+        options: input.options.map((option) => ({
+          text: option.text,
+          isCorrect: option.isCorrect,
+        })),
+        difficulty: input.difficulty
+          ? this.toProtoDifficulty(input.difficulty)
+          : 'DIFFICULTY_UNSPECIFIED',
+        tags: input.tags ?? [],
+      }),
+    ).then((response) => this.toQuestion(response.question));
+  }
+
+  deleteQuestion(identity: CallerIdentity, questionId: string): Promise<void> {
+    const client = this.getQuestionClient();
+    return this.call(() =>
+      this.unary(client, client.deleteQuestion, identity, { id: questionId }),
+    ).then(() => undefined);
+  }
+
+  exportQuestions(identity: CallerIdentity): Promise<string> {
+    const client = this.getQuestionClient();
+    return this.call(() =>
+      this.unary(client, client.exportQuestions, identity, {}),
+    ).then((response) => response.json ?? '[]');
+  }
+
+  importQuestions(
+    identity: CallerIdentity,
+    json: string,
+  ): Promise<ImportQuestionsResult> {
+    const client = this.getQuestionClient();
+    return this.call(() =>
+      this.unary(client, client.importQuestions, identity, { json }),
+    ).then((response) => ({
+      imported: Number(response.imported ?? 0),
+      errors: (response.errors ?? []).map((error) => ({
+        position: Number(error.position ?? 0),
+        errors: error.errors ?? [],
+      })),
+    }));
+  }
+
+  listQuizzes(
+    identity: CallerIdentity,
+    page = 1,
+    pageSize = 20,
+  ): Promise<QuizList> {
+    const client = this.getQuizClient();
+    return this.call(() =>
+      this.unary(client, client.listQuizzes, identity, { page, pageSize }),
+    ).then((response) => ({
+      quizzes: (response.quizzes ?? []).map((quiz) => this.toQuiz(quiz)),
+      total: Number(response.total ?? 0),
+    }));
   }
 
   getQuiz(identity: CallerIdentity, quizId: string): Promise<Quiz> {
@@ -157,6 +282,86 @@ export class GrpcQuizBankClient implements QuizBankClient, OnModuleDestroy {
     return this.call(() =>
       this.unary(client, client.createQuiz, identity, request),
     ).then((response) => this.toQuiz(response.quiz));
+  }
+
+  updateQuizTitle(
+    identity: CallerIdentity,
+    quizId: string,
+    title: string,
+  ): Promise<Quiz> {
+    const client = this.getQuizClient();
+    return this.call(() =>
+      this.unary(client, client.updateQuizTitle, identity, {
+        id: quizId,
+        title,
+      }),
+    ).then((response) => this.toQuiz(response.quiz));
+  }
+
+  addQuestionToQuiz(
+    identity: CallerIdentity,
+    quizId: string,
+    questionId: string,
+  ): Promise<Quiz> {
+    const client = this.getQuizClient();
+    return this.call(() =>
+      this.unary(client, client.addQuestionToQuiz, identity, {
+        quizId,
+        questionId,
+      }),
+    ).then((response) => this.toQuiz(response.quiz));
+  }
+
+  removeQuestionFromQuiz(
+    identity: CallerIdentity,
+    quizId: string,
+    questionId: string,
+  ): Promise<Quiz> {
+    const client = this.getQuizClient();
+    return this.call(() =>
+      this.unary(client, client.removeQuestionFromQuiz, identity, {
+        quizId,
+        questionId,
+      }),
+    ).then((response) => this.toQuiz(response.quiz));
+  }
+
+  reorderQuizQuestions(
+    identity: CallerIdentity,
+    quizId: string,
+    questionIds: string[],
+  ): Promise<Quiz> {
+    const client = this.getQuizClient();
+    return this.call(() =>
+      this.unary(client, client.reorderQuizQuestions, identity, {
+        quizId,
+        questionIds,
+      }),
+    ).then((response) => this.toQuiz(response.quiz));
+  }
+
+  updateQuizSettings(
+    identity: CallerIdentity,
+    quizId: string,
+    settings: QuizSettings,
+  ): Promise<Quiz> {
+    const client = this.getQuizClient();
+    return this.call(() =>
+      this.unary(client, client.updateQuizSettings, identity, {
+        quizId,
+        settings: {
+          timePerQuestionSeconds: settings.timePerQuestionSeconds,
+          speedBonusEnabled: settings.speedBonusEnabled,
+        },
+      }),
+    ).then((response) => this.toQuiz(response.quiz));
+  }
+
+  deleteQuiz(identity: CallerIdentity, quizId: string): Promise<void> {
+    const client = this.getQuizClient();
+    return this.call(() =>
+      this.unary(client, client.deleteQuiz, identity, { id: quizId }),
+    ).then(() => undefined);
   }
 
   onModuleDestroy() {
@@ -302,6 +507,9 @@ export class GrpcQuizBankClient implements QuizBankClient, OnModuleDestroy {
       .toUpperCase();
     if (normalized === 'TRUE_FALSE') {
       return 'TRUE_FALSE';
+    }
+    if (normalized === 'MULTIPLE_CHOICE') {
+      return 'MULTIPLE_CHOICE';
     }
     return 'SINGLE_CHOICE';
   }

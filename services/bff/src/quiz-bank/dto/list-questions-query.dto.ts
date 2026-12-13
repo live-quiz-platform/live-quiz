@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 
 export class ListQuestionsQueryDto {
   @IsOptional()
@@ -14,4 +14,16 @@ export class ListQuestionsQueryDto {
   @Min(1)
   @Max(100)
   pageSize?: number;
+
+  @IsOptional()
+  @IsString()
+  text?: string;
+
+  @IsOptional()
+  @IsString()
+  tag?: string;
+
+  @IsOptional()
+  @IsIn(['EASY', 'MEDIUM', 'HARD'])
+  difficulty?: 'EASY' | 'MEDIUM' | 'HARD';
 }

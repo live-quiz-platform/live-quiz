@@ -22,6 +22,8 @@ describe('GET /api/me (e2e)', () => {
         login: jest.fn(),
         refreshToken: jest.fn(),
         logout: jest.fn(),
+        setAccountStatus: jest.fn(),
+        setUserRole: jest.fn(),
       })
       .compile();
 

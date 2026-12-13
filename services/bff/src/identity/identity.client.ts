@@ -35,6 +35,21 @@ export type AuthSession = {
   refreshExpiresAt: number;
 };
 
+export type CallerIdentity = {
+  userId: string;
+  role: string;
+};
+
+export type SetAccountStatusInput = {
+  userId: string;
+  isActive: boolean;
+};
+
+export type SetUserRoleInput = {
+  userId: string;
+  role: string;
+};
+
 export const IDENTITY_CLIENT = Symbol('IDENTITY_CLIENT');
 
 export interface IdentityClient {
@@ -42,4 +57,12 @@ export interface IdentityClient {
   login(input: LoginInput): Promise<AuthSession>;
   refreshToken(input: RefreshInput): Promise<AuthSession>;
   logout(input: LogoutInput): Promise<{ success: boolean }>;
+  setAccountStatus(
+    caller: CallerIdentity,
+    input: SetAccountStatusInput,
+  ): Promise<{ userId: string; isActive: boolean }>;
+  setUserRole(
+    caller: CallerIdentity,
+    input: SetUserRoleInput,
+  ): Promise<{ userId: string; role: string }>;
 }

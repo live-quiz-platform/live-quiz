@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "course-service"
+version = "0.1.0"
+description = "Microserviciu gRPC pentru gestionarea cursurilor si grupelor"
+requires-python = ">=3.15"
+dependencies = [
+    "grpcio>=1.66",
+    "grpcio-tools>=1.66",
+    "grpcio-health-checking>=1.66",
+    "protobuf>=5.27",
+    "psycopg[binary]>=3.2",
+    "psycopg-pool>=3.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=5.0",
+    "ruff>=0.9",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py315"
+src = ["src", "tests"]
+extend-exclude = ["src/course_service/generated"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["course_service", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+markers = [
+    "integration: teste de integrare PostgreSQL / gRPC",
+]
+
+[tool.coverage.run]
+source = ["src/course_service"]
+omit = ["src/course_service/generated/*"]

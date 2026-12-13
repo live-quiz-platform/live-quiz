@@ -2,7 +2,9 @@ import {
   BadGatewayException,
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   HttpException,
+  NotFoundException,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -21,6 +23,10 @@ export function mapIdentityGrpcError(error: unknown): never {
       throw new BadRequestException(message);
     case GrpcStatus.ALREADY_EXISTS:
       throw new ConflictException(message);
+    case GrpcStatus.NOT_FOUND:
+      throw new NotFoundException(message);
+    case GrpcStatus.PERMISSION_DENIED:
+      throw new ForbiddenException(message);
     case GrpcStatus.UNAUTHENTICATED:
       throw new UnauthorizedException(message);
     case GrpcStatus.UNAVAILABLE:
