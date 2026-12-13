@@ -78,16 +78,32 @@ message ListCourseGroupsResponse {
   int32 total = 2;
 }
 
+// Enrollment records a student's membership in a course.
+message Enrollment {
+  string course_id = 1;
+  string student_id = 2;
+  string enrolled_at = 3;
+}
+
+message EnrollCourseRequest {
+  string student_id = 1;
+  string enrollment_code = 2;
+}
+
+message EnrollCourseResponse {
+  Enrollment enrollment = 1;
+}
+
 // CourseService manages courses and their groups.
 //
 // gRPC status code mapping:
 // - UNAUTHENTICATED: missing caller identity metadata (x-user-id / x-user-role).
 // - PERMISSION_DENIED: caller lacks required role (administrator for write ops).
 // - INVALID_ARGUMENT: invalid request payload (e.g., empty name, invalid UUID).
-// - NOT_FOUND: course, group, or assigned professor not found.
-// - ALREADY_EXISTS: duplicate course name or duplicate group name within course.
-// - FAILED_PRECONDITION: assigned user is inactive or does not have professor role.
-// - UNAVAILABLE: Identity service is unreachable when verifying the professor.
+// - NOT_FOUND: course, group, professor, student, or enrollment code not found.
+// - ALREADY_EXISTS: duplicate course/group name or student enrollment.
+// - FAILED_PRECONDITION: assigned professor or enrolling student is inactive or has the wrong role.
+// - UNAVAILABLE: Identity service is unreachable when verifying a user.
 service CourseService {
   rpc CreateCourse(CreateCourseRequest) returns (CreateCourseResponse);
   rpc GetCourse(GetCourseRequest) returns (GetCourseResponse);
@@ -95,4 +111,5 @@ service CourseService {
   rpc CreateGroup(CreateGroupRequest) returns (CreateGroupResponse);
   rpc GetGroup(GetGroupRequest) returns (GetGroupResponse);
   rpc ListCourseGroups(ListCourseGroupsRequest) returns (ListCourseGroupsResponse);
+  rpc EnrollCourse(EnrollCourseRequest) returns (EnrollCourseResponse);
 }
