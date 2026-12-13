@@ -21,6 +21,7 @@
         @if (showForm()) {
           <app-question-form [question]="editingQuestion()" [saving]="savingQuestion()" [errorMessage]="formError()" (saveQuestion)="createQuestion($event)" (cancelled)="cancelForm()" />
         } @else {
+        <app-question-filters [current]="filters()" [loading]="loading()" (applied)="applyFilters($event)" />
         @if (loading()) {
           <div class="state-panel" role="status">Loading your questions...</div>
         } @else if (listError()) {
@@ -28,7 +29,11 @@
         } @else {
           <div class="list-heading"><h2>Your questions</h2><p class="question-count" role="status">{{ total() }} {{ total() === 1 ? 'question' : 'questions' }}</p></div>
           @if (!questions().length) {
-            <div class="state-panel empty-state"><app-home-icon name="questions" /><h2>No questions yet.</h2><p>Create your first question to get started.</p></div>
+            <div class="state-panel empty-state"><app-home-icon name="questions" />
+              @if (filters().text || filters().tag || filters().difficulty) {
+                <h2>No matching questions.</h2><p>Change or clear your filters and try again.</p>
+              } @else { <h2>No questions yet.</h2><p>Create your first question to get started.</p> }
+            </div>
           } @else {
             <div class="question-list">
               @for (question of questions(); track question.id; let index = $index) {

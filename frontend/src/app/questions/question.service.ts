@@ -1,14 +1,18 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import type { QuestionFilters } from './question-filters';
 import { CreateQuestionRequest, Question, QuestionList } from './question.models';
 
 @Injectable({ providedIn: 'root' })
 export class QuestionService {
   private readonly http = inject(HttpClient);
 
-  list(page = 1, pageSize = 10): Observable<QuestionList> {
-    const params = new HttpParams().set('page', page).set('pageSize', pageSize);
+  list(page = 1, pageSize = 10, filters?: QuestionFilters): Observable<QuestionList> {
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (filters?.text) params = params.set('text', filters.text);
+    if (filters?.tag) params = params.set('tag', filters.tag);
+    if (filters?.difficulty) params = params.set('difficulty', filters.difficulty);
     return this.http.get<QuestionList>('/api/questions', { params, timeout: 15000 });
   }
 

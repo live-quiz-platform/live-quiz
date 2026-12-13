@@ -11,11 +11,12 @@ import { getHomeSections } from '../../home/home-navigation';
 import { CreateQuestionRequest, Question, QuestionDifficulty, QuestionType } from '../question.models';
 import { QuestionService, questionErrorMessage } from '../question.service';
 import { QuestionForm } from '../question-form/question-form';
+import { QuestionFilterForm, QuestionFilters } from '../question-filters';
 import { DeleteQuestionDialog } from '../delete-question-dialog/delete-question-dialog';
 
 @Component({
   selector: 'app-question-bank-page',
-  imports: [HomeHeader, HomeSidebar, HomeIcon, RouterLink, QuestionForm, DeleteQuestionDialog],
+  imports: [HomeHeader, HomeSidebar, HomeIcon, RouterLink, QuestionForm, DeleteQuestionDialog, QuestionFilterForm],
   templateUrl: './question-bank-page.html',
   styleUrl: './question-bank-page.scss'
 })
@@ -40,6 +41,12 @@ export class QuestionBankPage implements OnInit {
   protected readonly page = signal(1);
   protected readonly requestedPage = signal(1);
   protected readonly pageSize = 10;
+  protected readonly filters = signal<QuestionFilters>({ text: '', tag: '', difficulty: '' });
+
+  protected applyFilters(filters: QuestionFilters): void {
+    this.filters.set(filters);
+    this.loadQuestions(1);
+  }
   protected readonly pageCount = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize)));
   protected readonly sections = computed(() => {
     const user = this.user();
@@ -84,11 +91,12 @@ export class QuestionBankPage implements OnInit {
     this.requestedPage.set(target);
     this.loading.set(true);
     this.listError.set('');
-    this.questionService.list(target, this.pageSize).pipe(
+    const filters = this.filters();
+    this.questionService.list(target, this.pageSize, filters).pipe(
       switchMap((data) => {
         const lastPage = Math.max(1, Math.ceil(data.total / this.pageSize));
         return target > lastPage
-          ? this.questionService.list(lastPage, this.pageSize).pipe(map((result) => ({ data: result, page: lastPage })))
+          ? this.questionService.list(lastPage, this.pageSize, filters).pipe(map((result) => ({ data: result, page: lastPage })))
           : of({ data, page: target });
       }),
       takeUntilDestroyed(this.destroyRef),

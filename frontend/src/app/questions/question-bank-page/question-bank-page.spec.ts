@@ -83,6 +83,28 @@ describe('QuestionBankPage', () => {
     expect(element.querySelector('.question-number')?.textContent).toBe('11');
   });
 
+  it('keeps submitted filters across pages and clears them from the request', () => {
+    verifyInstructor();
+    const list = '/api/questions?page=1&pageSize=10';
+    http.expectOne(list).flush({ questions: [question], total: 1 });
+    fixture.detectChanges();
+    const form = element.querySelector<HTMLFormElement>('form[role=search]')!;
+    for (const [name, value] of [['text', ' even '], ['tag', ' math '], ['difficulty', 'EASY']]) {
+      const field = form.querySelector<HTMLInputElement | HTMLSelectElement>(`[formControlName="${name}"]`)!;
+      field.value = value;
+      field.dispatchEvent(new Event(field instanceof HTMLSelectElement ? 'change' : 'input'));
+    }
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    const query = '&text=even&tag=math&difficulty=EASY';
+    http.expectOne(list + query).flush({ questions: [question], total: 12 });
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('.next-page')!.click();
+    http.expectOne('/api/questions?page=2&pageSize=10' + query).flush({ questions: [question], total: 12 });
+    fixture.detectChanges();
+    form.querySelector<HTMLButtonElement>('button[type=button]')!.click();
+    http.expectOne(list).flush({ questions: [], total: 0 });
+  });
+
   it('returns to the last available page if the question count shrinks', () => {
     verifyInstructor();
     http.expectOne('/api/questions?page=1&pageSize=10').flush({ questions: [question], total: 11 });
