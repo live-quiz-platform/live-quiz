@@ -1,15 +1,15 @@
 # course
 
-Microserviciu gRPC pentru gestionarea cursurilor și grupelor (US-04). Expune doar gRPC (port `50053`), persistă datele în PostgreSQL (`course_db`) și validează existența și rolul profesorilor prin serviciul `identity` (gRPC).
+Microserviciu gRPC pentru gestionarea cursurilor, grupelor și înscrierilor studenților (US-04 și US-05). Expune doar gRPC (port `50053`), persistă datele în PostgreSQL (`course_db`) și validează utilizatorii prin serviciul `identity` (gRPC).
 
 ## Structură
 
-- `src/course_service/courses/domain/`: entitățile `Course` și `Group`, validări și generarea codului unic de înscriere.
-- `src/course_service/courses/application/`: `CourseService`, `GroupService` și porturile (`CourseRepository`, `GroupRepository`, `IdentityClient`).
-- `src/course_service/courses/infrastructure/`: `PostgresCourseRepository`, `PostgresGroupRepository` și `GrpcIdentityClient`.
+- `src/course_service/courses/domain/`: entitățile `Course`, `Group` și `Enrollment`, validări și generarea codului unic de înscriere.
+- `src/course_service/courses/application/`: serviciile pentru cursuri, grupe și înscrieri și porturile repository / Identity.
+- `src/course_service/courses/infrastructure/`: repository-urile PostgreSQL și clientul gRPC Identity.
 - `src/course_service/courses/grpc/`: `CourseServicer` și maparea mesajelor Protobuf.
 - `src/course_service/shared/`: erori de domeniu, mapare gRPC, `AuthInterceptor`.
-- `migrations/`: migrări PostgreSQL (`000001_create_courses_and_groups`).
+- `migrations/`: migrări PostgreSQL pentru cursuri/grupe și înscrieri.
 - Contract: [`proto/course/v1/course.proto`](../../proto/course/v1/course.proto).
 
 ## Pornire locală
@@ -58,8 +58,9 @@ Metadata gRPC obligatorie: `x-user-id` și `x-user-role`.
 
 - Lipsa metadata: `UNAUTHENTICATED`
 - Operații de scriere (`CreateCourse`, `CreateGroup`) fără rol `administrator`: `PERMISSION_DENIED`
+- `EnrollCourse` este disponibil doar unui student autentificat, iar `student_id` din request trebuie să corespundă utilizatorului din metadata.
 - Validare request / câmpuri invalide: `INVALID_ARGUMENT`
-- Curs, grupă sau profesor inexistent: `NOT_FOUND`
-- Nume curs duplicat sau nume grupă duplicat în curs: `ALREADY_EXISTS`
-- Profesor inactiv sau utilizator fără rol `professor`: `FAILED_PRECONDITION`
+- Curs, grupă, profesor, student sau cod de înscriere inexistent: `NOT_FOUND`
+- Nume curs duplicat, nume grupă duplicat în curs sau student deja înscris: `ALREADY_EXISTS`
+- Profesor/student inactiv sau utilizator cu rol incompatibil: `FAILED_PRECONDITION`
 - Serviciul `identity` indisponibil: `UNAVAILABLE`

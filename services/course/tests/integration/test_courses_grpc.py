@@ -4,18 +4,24 @@ import grpc
 import pytest
 
 from course_service.courses.application.course_service import CourseService
+from course_service.courses.application.enrollment_service import EnrollmentService
 from course_service.courses.application.group_service import GroupService
 from course_service.courses.grpc.course_servicer import CourseServicer
 from course_service.courses.infrastructure.identity_client import GrpcIdentityClient
 from course_service.generated.course.v1 import course_pb2, course_pb2_grpc
 from course_service.generated.identity.v1 import identity_pb2, identity_pb2_grpc
 from course_service.main import build_server
-from tests.conftest import InMemoryCourseRepository, InMemoryGroupRepository
+from tests.conftest import (
+    InMemoryCourseRepository,
+    InMemoryEnrollmentRepository,
+    InMemoryGroupRepository,
+)
 
 ADMIN_META = (("x-user-id", "admin-1"), ("x-user-role", "administrator"))
 PROF_1 = "11111111-1111-4111-8111-111111111111"
 PROF_2 = "22222222-2222-4222-8222-222222222222"
 STUDENT_1 = "33333333-3333-4333-8333-333333333333"
+STUDENT_2 = "55555555-5555-4555-8555-555555555555"
 INACTIVE_PROF = "44444444-4444-4444-8444-444444444444"
 
 
@@ -68,13 +74,15 @@ def course_stub():
 
     identity_client = GrpcIdentityClient(target=f"127.0.0.1:{identity_port}")
     course_repo = InMemoryCourseRepository()
+    enrollment_repo = InMemoryEnrollmentRepository()
     group_repo = InMemoryGroupRepository(course_repo)
     course_svc = CourseService(course_repo, identity_client)
+    enrollment_svc = EnrollmentService(enrollment_repo, course_repo, identity_client)
     group_svc = GroupService(group_repo, course_repo)
 
     def register(server: grpc.Server) -> None:
         course_pb2_grpc.add_CourseServiceServicer_to_server(
-            CourseServicer(course_svc, group_svc), server
+            CourseServicer(course_svc, group_svc, enrollment_svc), server
         )
 
     course_server, course_port = build_server(0, register=register)
@@ -215,3 +223,64 @@ def test_erori_grpc_mapate_corect(course_stub: course_pb2_grpc.CourseServiceStub
             metadata=ADMIN_META,
         )
     assert exc_group_no_course.value.code() == grpc.StatusCode.NOT_FOUND
+
+
+def test_inscriere_student_prin_cod_si_erori_grpc(
+    course_stub: course_pb2_grpc.CourseServiceStub,
+) -> None:
+    created = course_stub.CreateCourse(
+        course_pb2.CreateCourseRequest(name="MOPS", professor_id=PROF_1),
+        metadata=ADMIN_META,
+    )
+    student_meta = (("x-user-id", STUDENT_1), ("x-user-role", "student"))
+
+    enrolled = course_stub.EnrollCourse(
+        course_pb2.EnrollCourseRequest(
+            student_id=STUDENT_1,
+            enrollment_code=created.course.enrollment_code.lower(),
+        ),
+        metadata=student_meta,
+    )
+    assert enrolled.enrollment.course_id == created.course.id
+    assert enrolled.enrollment.student_id == STUDENT_1
+    assert enrolled.enrollment.enrolled_at
+
+    with pytest.raises(grpc.RpcError) as exc_duplicate:
+        course_stub.EnrollCourse(
+            course_pb2.EnrollCourseRequest(
+                student_id=STUDENT_1,
+                enrollment_code=created.course.enrollment_code,
+            ),
+            metadata=student_meta,
+        )
+    assert exc_duplicate.value.code() == grpc.StatusCode.ALREADY_EXISTS
+
+    with pytest.raises(grpc.RpcError) as exc_invalid_code:
+        course_stub.EnrollCourse(
+            course_pb2.EnrollCourseRequest(
+                student_id=STUDENT_1,
+                enrollment_code="ABCDEFGH",
+            ),
+            metadata=student_meta,
+        )
+    assert exc_invalid_code.value.code() == grpc.StatusCode.NOT_FOUND
+
+    with pytest.raises(grpc.RpcError) as exc_wrong_role:
+        course_stub.EnrollCourse(
+            course_pb2.EnrollCourseRequest(
+                student_id=STUDENT_1,
+                enrollment_code=created.course.enrollment_code,
+            ),
+            metadata=ADMIN_META,
+        )
+    assert exc_wrong_role.value.code() == grpc.StatusCode.PERMISSION_DENIED
+
+    with pytest.raises(grpc.RpcError) as exc_mismatched_student:
+        course_stub.EnrollCourse(
+            course_pb2.EnrollCourseRequest(
+                student_id=STUDENT_2,
+                enrollment_code=created.course.enrollment_code,
+            ),
+            metadata=student_meta,
+        )
+    assert exc_mismatched_student.value.code() == grpc.StatusCode.PERMISSION_DENIED
