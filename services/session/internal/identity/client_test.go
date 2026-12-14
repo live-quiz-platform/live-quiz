@@ -122,3 +122,41 @@ func TestGetUser_MapsInactiveStudent(t *testing.T) {
 		t.Error("expected inactive user")
 	}
 }
+
+func TestGetUser_IdentityFailureIsUnavailable(t *testing.T) {
+	connection, err := grpc.Dial(
+		"127.0.0.1:1",
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		t.Fatalf("create identity connection: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = connection.Close()
+	})
+
+	client := NewClient(connection)
+	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	defer cancel()
+
+	_, err = client.GetUser(ctx, "prof-1")
+	if err == nil {
+		t.Fatal("expected identity failure")
+	}
+	if status.Code(err) != codes.Unavailable {
+		t.Fatalf("GetUser error code = %v, want Unavailable", status.Code(err))
+	}
+}
+
+func TestGetUser_NotFoundIsNotUnavailable(t *testing.T) {
+	connection := startFakeIdentity(t, nil)
+
+	client := NewClient(connection)
+	_, err := client.GetUser(context.Background(), "missing-user")
+	if err == nil {
+		t.Fatal("expected not found")
+	}
+	if status.Code(err) != codes.NotFound {
+		t.Fatalf("GetUser error code = %v, want NotFound", status.Code(err))
+	}
+}
