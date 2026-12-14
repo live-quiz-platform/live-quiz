@@ -70,9 +70,10 @@ describe('HomePage', () => {
     const router = TestBed.inject(Router);
     vi.spyOn(router,'navigateByUrl').mockResolvedValue(true);
     const buttons = [...element.querySelectorAll<HTMLButtonElement>('button.reserved-link, button.section-button')];
-    expect(buttons.length).toBe(8);
+    expect(buttons.length).toBe(6);
     const questionLinks = element.querySelectorAll<HTMLAnchorElement>('a[href="/questions"]');
     expect(questionLinks.length).toBe(2);
+    expect(element.querySelectorAll('a[href="/quizzes"]').length).toBe(2);
     for (const button of buttons) {
       expect(button.disabled).toBe(true);
       expect(button.getAttribute('aria-label')).toContain('coming soon');

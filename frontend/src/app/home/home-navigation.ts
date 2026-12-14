@@ -12,7 +12,7 @@ export interface HomeSection {
 
 const sections: readonly HomeSection[] = [
   {id:'questions',title:'Question bank',description:'A space for your questions and ideas.',icon:'questions',roles:['professor'],route:'/questions'},
-  {id:'quizzes',title:'Quizzes',description:'Bring your best questions into a quiz.',icon:'quizzes',roles:['professor'],route:null},
+  {id:'quizzes',title:'Quizzes',description:'Bring your best questions into a quiz.',icon:'quizzes',roles:['professor'],route:'/quizzes'},
   {id:'groups',title:'Groups',description:'Your courses and the people you learn with.',icon:'groups',roles:['student','professor'],route:null},
   {id:'session',title:'Live session',description:'Get ready for the next quiz with your class.',icon:'session',roles:['student','professor'],route:null},
   {id:'statistics',title:'Statistics',description:'Your results and progress, all in one place.',icon:'statistics',roles:['student','professor'],route:null},

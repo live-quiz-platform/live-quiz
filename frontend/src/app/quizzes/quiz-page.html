@@ -1,0 +1,49 @@
+<main class="quiz-page">
+  <app-home-sidebar [sections]="sections()" />
+  <div class="workspace">
+    <app-home-header [user]="user()" [loading]="loading()" label="Quizzes" />
+    <section class="content">
+      <header class="heading"><div><p class="eyebrow">YOUR TEACHING SPACE</p><h1>Quizzes</h1><p>Build a quiz from your question bank.</p></div><button type="button" (click)="newQuiz()" [disabled]="busy()">New quiz</button></header>
+      @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+      @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+      @if (loading()) { <p>Loading quizzes...</p> }
+      @else if (user()?.role !== 'professor') { <p>Quizzes are available to instructors. <a routerLink="/home">Back to Home</a></p> }
+      @else {
+        <div class="columns">
+          <section class="panel"><h2>Your quizzes</h2>
+            @if (!quizzes().length) { <p>No quizzes yet. Select New quiz to start.</p> }
+            @for (quiz of quizzes(); track quiz.id) {
+              <button class="quiz-row" type="button" [class.active]="selected()?.id === quiz.id" (click)="open(quiz)"><strong>{{ quiz.title }}</strong><span>{{ quiz.questions.length }} questions</span></button>
+            }
+            <div class="pages"><button type="button" [disabled]="page() <= 1 || loading()" (click)="load(page() - 1)">Previous</button><span>{{ page() }} / {{ pageCount() }}</span><button type="button" [disabled]="page() >= pageCount() || loading()" (click)="load(page() + 1)">Next</button></div>
+          </section>
+          @if (composing() || selected()) {
+            @let quiz = selected();
+            <section class="panel editor"><h2>{{ quiz ? 'Edit quiz' : 'New quiz' }}</h2>
+              <label for="quiz-title">Title</label><div class="inline"><input id="quiz-title" [value]="title" (input)="title = $any($event.target).value" [disabled]="busy()" /><button type="button" [disabled]="busy()" (click)="saveTitle()">{{ quiz ? 'Save title' : 'Create quiz' }}</button></div>
+              @if (quiz) {
+                <h3>Questions in this quiz</h3>
+                <ol class="quiz-questions">@for (question of quiz.questions; track question.sourceQuestionId; let index = $index) {
+                  <li><span>{{ question.text }}</span><div><button type="button" [disabled]="busy() || index === 0" [attr.aria-label]="'Move question up'" (click)="move(index, -1)">↑</button><button type="button" [disabled]="busy() || index === quiz.questions.length - 1" [attr.aria-label]="'Move question down'" (click)="move(index, 1)">↓</button><button type="button" [disabled]="busy() || quiz.questions.length <= 1" (click)="removeQuestion(question.sourceQuestionId)">Remove</button></div></li>
+                }</ol>
+                <h3>Settings</h3><div class="settings"><label for="quiz-time">Seconds per question</label><input id="quiz-time" type="number" min="5" max="300" [value]="seconds" (input)="seconds = +$any($event.target).value" [disabled]="busy()" /><label><input type="checkbox" [checked]="speedBonus" (change)="speedBonus = $any($event.target).checked" [disabled]="busy()" /> Speed bonus</label><button type="button" [disabled]="busy()" (click)="saveSettings()">Save settings</button></div>
+                <button class="danger" type="button" [disabled]="busy()" (click)="pendingDelete.set(quiz)">Delete quiz</button>
+              }
+              <h3>{{ quiz ? 'Add a question' : 'Select questions' }}</h3>
+              @if (!quiz) { <p>{{ selectedQuestions().length }} selected</p> }
+              @if (!bank().length) { <p>Create questions in your question bank first.</p> }
+              @for (question of bank(); track question.id) {
+                <div class="bank-row"><span>{{ question.text }}</span>
+                  @if (quiz) { <button type="button" [disabled]="busy() || hasQuestion(quiz, question.id)" (click)="addQuestion(question.id)">Add</button> }
+                  @else { <input type="checkbox" [checked]="selectedQuestions().includes(question.id)" [attr.aria-label]="'Select ' + question.text" (change)="toggleQuestion(question.id)" /> }
+                </div>
+              }
+              <div class="pages"><button type="button" [disabled]="bankPage() <= 1" (click)="loadBank(bankPage() - 1)">Previous</button><span>{{ bankPage() }} / {{ bankPageCount() }}</span><button type="button" [disabled]="bankPage() >= bankPageCount()" (click)="loadBank(bankPage() + 1)">Next</button></div>
+            </section>
+          }
+        </div>
+      }
+    </section>
+  </div>
+  @if (pendingDelete(); as quiz) { <div class="overlay" role="alertdialog" aria-modal="true" aria-label="Delete quiz"><div class="confirmation"><h2>Delete {{ quiz.title }}?</h2><p>This action cannot be undone.</p><button type="button" [disabled]="busy()" (click)="pendingDelete.set(null)">Cancel</button><button class="danger" type="button" [disabled]="busy()" (click)="deleteQuiz()">Delete quiz</button></div></div> }
+</main>
