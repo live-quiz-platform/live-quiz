@@ -144,9 +144,25 @@ describe('Courses HTTP (e2e)', () => {
     expect(courseClient.listStudentCourses).not.toHaveBeenCalled();
   });
 
+  it('does not expose the admin course list to a student', async () => {
+    await request(app.getHttpServer())
+      .get('/api/courses')
+      .set('Authorization', authHeader(student))
+      .expect(403);
+
+    expect(courseClient.listCourses).not.toHaveBeenCalled();
+  });
+
   it('lets a student list enrolled courses and groups', async () => {
+    const enrolledCourse = {
+      id: sampleCourse.id,
+      name: sampleCourse.name,
+      professorId: sampleCourse.professorId,
+      createdAt: sampleCourse.createdAt,
+      updatedAt: sampleCourse.updatedAt,
+    };
     courseClient.listStudentCourses.mockResolvedValue({
-      courses: [sampleCourse],
+      courses: [enrolledCourse],
       total: 1,
     });
     courseClient.listStudentGroups.mockResolvedValue({
@@ -155,13 +171,13 @@ describe('Courses HTTP (e2e)', () => {
     });
 
     await request(app.getHttpServer())
-      .get('/api/courses')
+      .get('/api/me/courses')
       .set('Authorization', authHeader(student))
       .expect(200)
-      .expect({ courses: [sampleCourse], total: 1 });
+      .expect({ courses: [enrolledCourse], total: 1 });
 
     await request(app.getHttpServer())
-      .get('/api/groups')
+      .get('/api/me/groups')
       .set('Authorization', authHeader(student))
       .expect(200)
       .expect({ groups: [sampleGroup], total: 1 });
@@ -174,6 +190,7 @@ describe('Courses HTTP (e2e)', () => {
       page: 1,
       pageSize: 20,
     });
+    expect(courseClient.listCourses).not.toHaveBeenCalled();
   });
 
   it('lets an administrator create and list courses', async () => {
@@ -233,11 +250,11 @@ describe('Courses HTTP (e2e)', () => {
     });
 
     await request(app.getHttpServer())
-      .get('/api/teachers')
+      .get('/api/admin/professors')
       .set('Authorization', authHeader(admin))
       .expect(200)
       .expect({
-        teachers: [
+        professors: [
           {
             userId: teacher.userId,
             email: 'prof@example.com',
@@ -264,7 +281,7 @@ describe('Courses HTTP (e2e)', () => {
     });
 
     await request(app.getHttpServer())
-      .post('/api/enrollments')
+      .post('/api/courses/enrollments')
       .set('Authorization', authHeader(student))
       .send({ enrollmentCode: 'AB12CD34' })
       .expect(201)
@@ -282,7 +299,7 @@ describe('Courses HTTP (e2e)', () => {
     );
 
     const response = await request(app.getHttpServer())
-      .post('/api/enrollments')
+      .post('/api/courses/enrollments')
       .set('Authorization', authHeader(student))
       .send({ enrollmentCode: 'ZZZZZZZZ' })
       .expect(404);
@@ -296,7 +313,7 @@ describe('Courses HTTP (e2e)', () => {
     );
 
     const response = await request(app.getHttpServer())
-      .post('/api/enrollments')
+      .post('/api/courses/enrollments')
       .set('Authorization', authHeader(student))
       .send({ enrollmentCode: 'AB12CD34' })
       .expect(409);
