@@ -1,0 +1,1 @@
+-- Initial migration. Session tables are added in a later change.
