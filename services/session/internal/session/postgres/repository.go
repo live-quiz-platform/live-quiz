@@ -182,6 +182,25 @@ func (r *Repository) GetByID(ctx context.Context, sessionID string) (session.Ses
 	return item, nil
 }
 
+func (r *Repository) JoinCodeHeld(ctx context.Context, code string) (bool, error) {
+	var held bool
+	err := r.pool.QueryRow(
+		ctx,
+		`SELECT EXISTS (
+			SELECT 1
+			FROM sessions
+			WHERE join_code = $1 AND state <> $2
+		)`,
+		code,
+		session.StateFinished,
+	).Scan(&held)
+	if err != nil {
+		return false, fmt.Errorf("check join code: %w", err)
+	}
+
+	return held, nil
+}
+
 func (r *Repository) loadOptions(ctx context.Context, questionID string) ([]session.Option, error) {
 	rows, err := r.pool.Query(
 		ctx,
