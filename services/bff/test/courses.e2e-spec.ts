@@ -1,7 +1,9 @@
 import {
   ConflictException,
+  ForbiddenException,
   INestApplication,
   NotFoundException,
+  PreconditionFailedException,
   ValidationPipe,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -19,12 +21,10 @@ describe('Courses HTTP (e2e)', () => {
 
   const courseClient: jest.Mocked<CourseClient> = {
     listCourses: jest.fn(),
+    getCourse: jest.fn(),
     createCourse: jest.fn(),
-    createGroup: jest.fn(),
     listCourseGroups: jest.fn(),
-    enrollStudent: jest.fn(),
-    listStudentCourses: jest.fn(),
-    listStudentGroups: jest.fn(),
+    createGroup: jest.fn(),
   };
 
   const identityClient = {
@@ -34,7 +34,6 @@ describe('Courses HTTP (e2e)', () => {
     logout: jest.fn(),
     setAccountStatus: jest.fn(),
     setUserRole: jest.fn(),
-    listUsers: jest.fn(),
   };
 
   const quizBankClient = {
@@ -141,7 +140,6 @@ describe('Courses HTTP (e2e)', () => {
       pageSize: 20,
       professorId: undefined,
     });
-    expect(courseClient.listStudentCourses).not.toHaveBeenCalled();
   });
 
   it('does not expose the admin course list to a student', async () => {
@@ -150,46 +148,6 @@ describe('Courses HTTP (e2e)', () => {
       .set('Authorization', authHeader(student))
       .expect(403);
 
-    expect(courseClient.listCourses).not.toHaveBeenCalled();
-  });
-
-  it('lets a student list enrolled courses and groups', async () => {
-    const enrolledCourse = {
-      id: sampleCourse.id,
-      name: sampleCourse.name,
-      professorId: sampleCourse.professorId,
-      createdAt: sampleCourse.createdAt,
-      updatedAt: sampleCourse.updatedAt,
-    };
-    courseClient.listStudentCourses.mockResolvedValue({
-      courses: [enrolledCourse],
-      total: 1,
-    });
-    courseClient.listStudentGroups.mockResolvedValue({
-      groups: [sampleGroup],
-      total: 1,
-    });
-
-    await request(app.getHttpServer())
-      .get('/api/me/courses')
-      .set('Authorization', authHeader(student))
-      .expect(200)
-      .expect({ courses: [enrolledCourse], total: 1 });
-
-    await request(app.getHttpServer())
-      .get('/api/me/groups')
-      .set('Authorization', authHeader(student))
-      .expect(200)
-      .expect({ groups: [sampleGroup], total: 1 });
-
-    expect(courseClient.listStudentCourses).toHaveBeenCalledWith(student, {
-      page: 1,
-      pageSize: 20,
-    });
-    expect(courseClient.listStudentGroups).toHaveBeenCalledWith(student, {
-      page: 1,
-      pageSize: 20,
-    });
     expect(courseClient.listCourses).not.toHaveBeenCalled();
   });
 
@@ -208,10 +166,41 @@ describe('Courses HTTP (e2e)', () => {
       .expect(sampleCourse);
 
     await request(app.getHttpServer())
-      .get('/api/courses')
+      .get('/api/courses?professorId=teacher-1')
       .set('Authorization', authHeader(admin))
       .expect(200)
       .expect({ courses: [sampleCourse], total: 1 });
+
+    expect(courseClient.createCourse).toHaveBeenCalledWith(admin, {
+      name: 'Sisteme Distribuite',
+      professorId: teacher.userId,
+    });
+    expect(courseClient.listCourses).toHaveBeenCalledWith(admin, {
+      page: undefined,
+      pageSize: undefined,
+      professorId: 'teacher-1',
+    });
+  });
+
+  it('returns one course for an administrator', async () => {
+    courseClient.getCourse.mockResolvedValue(sampleCourse);
+
+    await request(app.getHttpServer())
+      .get(`/api/courses/${sampleCourse.id}`)
+      .set('Authorization', authHeader(admin))
+      .expect(200)
+      .expect(sampleCourse);
+
+    expect(courseClient.getCourse).toHaveBeenCalledWith(admin, sampleCourse.id);
+  });
+
+  it('does not return enrollment codes to a student', async () => {
+    await request(app.getHttpServer())
+      .get(`/api/courses/${sampleCourse.id}`)
+      .set('Authorization', authHeader(student))
+      .expect(403);
+
+    expect(courseClient.getCourse).not.toHaveBeenCalled();
   });
 
   it('lets an administrator create and list groups for a course', async () => {
@@ -233,93 +222,16 @@ describe('Courses HTTP (e2e)', () => {
       .set('Authorization', authHeader(admin))
       .expect(200)
       .expect({ groups: [sampleGroup], total: 1 });
-  });
 
-  it('lets an administrator list teachers for the create-course form', async () => {
-    identityClient.listUsers.mockResolvedValue({
-      users: [
-        {
-          userId: teacher.userId,
-          email: 'prof@example.com',
-          displayName: 'Prof One',
-          role: 'professor',
-          isActive: true,
-        },
-      ],
-      total: 1,
-    });
-
-    await request(app.getHttpServer())
-      .get('/api/admin/professors')
-      .set('Authorization', authHeader(admin))
-      .expect(200)
-      .expect({
-        professors: [
-          {
-            userId: teacher.userId,
-            email: 'prof@example.com',
-            displayName: 'Prof One',
-            isActive: true,
-          },
-        ],
-        total: 1,
-      });
-
-    expect(identityClient.listUsers).toHaveBeenCalledWith(admin, {
-      role: 'professor',
-      page: 1,
-      pageSize: 100,
-    });
-  });
-
-  it('enrolls a student with a valid course code', async () => {
-    courseClient.enrollStudent.mockResolvedValue({
-      courseId: sampleCourse.id,
-      courseName: sampleCourse.name,
-      studentId: student.userId,
-      enrolledAt: '2026-12-14T10:00:00Z',
-    });
-
-    await request(app.getHttpServer())
-      .post('/api/courses/enrollments')
-      .set('Authorization', authHeader(student))
-      .send({ enrollmentCode: 'AB12CD34' })
-      .expect(201)
-      .expect({
-        courseId: sampleCourse.id,
-        courseName: sampleCourse.name,
-        studentId: student.userId,
-        enrolledAt: '2026-12-14T10:00:00Z',
-      });
-  });
-
-  it('returns a clear error when the enrollment code is wrong', async () => {
-    courseClient.enrollStudent.mockRejectedValue(
-      new NotFoundException('cod de inscriere invalid'),
+    expect(courseClient.createGroup).toHaveBeenCalledWith(
+      admin,
+      sampleCourse.id,
+      'Grupa 101',
     );
-
-    const response = await request(app.getHttpServer())
-      .post('/api/courses/enrollments')
-      .set('Authorization', authHeader(student))
-      .send({ enrollmentCode: 'ZZZZZZZZ' })
-      .expect(404);
-
-    expect(response.body.message).toBe('cod de inscriere invalid');
-  });
-
-  it('returns a clear error when the student is already enrolled', async () => {
-    courseClient.enrollStudent.mockRejectedValue(
-      new ConflictException('studentul este deja inscris la acest curs'),
-    );
-
-    const response = await request(app.getHttpServer())
-      .post('/api/courses/enrollments')
-      .set('Authorization', authHeader(student))
-      .send({ enrollmentCode: 'AB12CD34' })
-      .expect(409);
-
-    expect(response.body.message).toBe(
-      'studentul este deja inscris la acest curs',
+    expect(courseClient.listCourseGroups).toHaveBeenCalledWith(
+      admin,
+      sampleCourse.id,
+      { page: undefined, pageSize: undefined },
     );
   });
 
@@ -329,5 +241,85 @@ describe('Courses HTTP (e2e)', () => {
       .set('Authorization', authHeader(student))
       .send({ name: 'Curs Student', professorId: teacher.userId })
       .expect(403);
+
+    expect(courseClient.createCourse).not.toHaveBeenCalled();
+  });
+
+  it('forbids a professor from creating a course', async () => {
+    await request(app.getHttpServer())
+      .post('/api/courses')
+      .set('Authorization', authHeader(teacher))
+      .send({ name: 'Curs Profesor', professorId: teacher.userId })
+      .expect(403);
+
+    expect(courseClient.createCourse).not.toHaveBeenCalled();
+  });
+
+  it('returns 400 when create course is missing professorId', async () => {
+    await request(app.getHttpServer())
+      .post('/api/courses')
+      .set('Authorization', authHeader(admin))
+      .send({ name: 'Sisteme Distribuite' })
+      .expect(400);
+
+    expect(courseClient.createCourse).not.toHaveBeenCalled();
+  });
+
+  it('maps a duplicate course name to 409', async () => {
+    courseClient.createCourse.mockRejectedValue(
+      new ConflictException('numele cursului exista deja'),
+    );
+
+    const response = await request(app.getHttpServer())
+      .post('/api/courses')
+      .set('Authorization', authHeader(admin))
+      .send({ name: 'Sisteme Distribuite', professorId: teacher.userId })
+      .expect(409);
+
+    expect(response.body.message).toBe('numele cursului exista deja');
+  });
+
+  it('maps an inactive professor to 412', async () => {
+    courseClient.createCourse.mockRejectedValue(
+      new PreconditionFailedException(
+        'profesorul asignat este inactiv sau nu are rolul professor',
+      ),
+    );
+
+    const response = await request(app.getHttpServer())
+      .post('/api/courses')
+      .set('Authorization', authHeader(admin))
+      .send({ name: 'Sisteme Distribuite', professorId: teacher.userId })
+      .expect(412);
+
+    expect(response.body.message).toBe(
+      'profesorul asignat este inactiv sau nu are rolul professor',
+    );
+  });
+
+  it('maps a missing course to 404 when listing groups', async () => {
+    courseClient.listCourseGroups.mockRejectedValue(
+      new NotFoundException('cursul nu exista'),
+    );
+
+    const response = await request(app.getHttpServer())
+      .get('/api/courses/missing-course/groups')
+      .set('Authorization', authHeader(admin))
+      .expect(404);
+
+    expect(response.body.message).toBe('cursul nu exista');
+  });
+
+  it('maps a permission error from course service to 403', async () => {
+    courseClient.listCourses.mockRejectedValue(
+      new ForbiddenException('acces permis doar administratorilor'),
+    );
+
+    const response = await request(app.getHttpServer())
+      .get('/api/courses')
+      .set('Authorization', authHeader(admin))
+      .expect(403);
+
+    expect(response.body.message).toBe('acces permis doar administratorilor');
   });
 });
