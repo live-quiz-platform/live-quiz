@@ -25,7 +25,7 @@ type stubQuizzes struct {
 	quiz session.QuizSnapshot
 }
 
-func (s stubQuizzes) GetQuiz(context.Context, string, string) (session.QuizSnapshot, error) {
+func (s *stubQuizzes) GetQuiz(context.Context, string, string) (session.QuizSnapshot, error) {
 	return s.quiz, nil
 }
 
@@ -79,8 +79,8 @@ func activeProfessor() stubUsers {
 	}}
 }
 
-func sampleCreateQuiz() stubQuizzes {
-	return stubQuizzes{quiz: session.QuizSnapshot{
+func sampleCreateQuiz() *stubQuizzes {
+	return &stubQuizzes{quiz: session.QuizSnapshot{
 		ID:                     "quiz-create-1",
 		Title:                  "Create quiz",
 		TimePerQuestionSeconds: 20,
@@ -127,7 +127,7 @@ func TestCreateSessionRegeneratesCollidingJoinCode(t *testing.T) {
 	saved, err := session.CreateSession(
 		ctx,
 		activeProfessor(),
-		sampleCreateQuiz(),
+		*sampleCreateQuiz(),
 		repo,
 		codes,
 		"prof-1",
