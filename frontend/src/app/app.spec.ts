@@ -84,7 +84,7 @@ describe('App', () => {
     expect(harness.routeNativeElement?.querySelector('[role="alert"]')).toBeNull();
   });
 
-  it.each(['/home', '/account'])('redirects an anonymous visit to %s to sign in', async (url) => {
+  it.each(['/home', '/account', '/questions'])('redirects an anonymous visit to %s to sign in', async (url) => {
     const harness = await RouterTestingHarness.create(url);
     expect(TestBed.inject(Router).url).toBe('/login');
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Welcome back!');
@@ -107,6 +107,20 @@ describe('App', () => {
     http.expectOne('/api/me').flush({userId:'user-1',role:'student'});
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('.role-badge')?.textContent).toContain('Student');
+    http.verify();
+  });
+
+  it('opens the instructor question bank and marks its navigation as current', async () => {
+    saveSession();
+    const harness = await RouterTestingHarness.create('/questions');
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/me').flush({userId:'user-1',role:'professor'});
+    http.expectOne('/api/questions?page=1&pageSize=10').flush({questions:[],total:0});
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('[aria-current="page"]')?.textContent).toContain('Question bank');
+    expect(harness.routeNativeElement?.querySelector('.home-link')?.getAttribute('aria-current')).toBeNull();
     http.verify();
   });
 

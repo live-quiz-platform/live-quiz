@@ -1,0 +1,57 @@
+<main class="question-bank-page">
+  <a class="skip-link" href="#questions-content">Skip to content</a>
+  <app-home-sidebar [sections]="sections()" />
+  <div class="workspace-main">
+    <app-home-header [user]="user()" [loading]="accountLoading()" label="Question bank" />
+    <section class="bank-content" id="questions-content" aria-labelledby="bank-title" [attr.aria-busy]="accountLoading() || loading()">
+      @if (accountLoading()) {
+        <div class="state-panel"><h1 id="bank-title">One moment...</h1><p role="status">Checking your session.</p></div>
+      } @else if (accountError()) {
+        <div class="state-panel"><h1 id="bank-title">Let's try again.</h1><p role="alert">{{ accountError() }}</p><button class="secondary-button" type="button" (click)="loadAccount()">Try again</button></div>
+      } @else if (user()?.role !== 'professor') {
+        <div class="state-panel"><h1 id="bank-title">Question bank</h1><p role="alert">The question bank is available to instructors.</p><a class="secondary-button" routerLink="/home">Back to Home</a></div>
+      } @else {
+        <header class="bank-heading">
+          <div><p class="eyebrow">YOUR TEACHING SPACE</p><h1 id="bank-title">Question bank</h1><p class="intro">Good questions start here. Keep yours in one place.</p></div>
+          @if (!showForm()) { <button class="primary-button new-question-button" type="button" [disabled]="loading()" (click)="openForm()"><span aria-hidden="true">+</span> New question</button> }
+        </header>
+        <div class="transfer-actions"><button class="secondary-button" type="button" [disabled]="transferring()" (click)="exportQuestions()">Export JSON</button><label for="import-questions">Import JSON</label><input id="import-questions" type="file" accept=".json,application/json" [disabled]="transferring()" (change)="importQuestions($event)" /></div>
+        @if (successMessage()) { <p class="success-message" role="status">{{ successMessage() }}</p> }
+        @if (importIssues().length) { <div class="state-panel" role="alert"><p>Some questions could not be imported.</p><ul>@for (issue of importIssues(); track $index) { <li>{{ issue }}</li> }</ul></div> }
+        @if (showForm()) {
+          <app-question-form [question]="editingQuestion()" [saving]="savingQuestion()" [errorMessage]="formError()" (saveQuestion)="createQuestion($event)" (cancelled)="cancelForm()" />
+        } @else {
+        <app-question-filters [current]="filters()" [loading]="loading()" (applied)="applyFilters($event)" />
+        @if (loading()) {
+          <div class="state-panel" role="status">Loading your questions...</div>
+        } @else if (listError()) {
+          <div class="state-panel"><p role="alert">{{ listError() }}</p><button class="secondary-button list-retry" type="button" (click)="loadQuestions()">Try again</button></div>
+        } @else {
+          <div class="list-heading"><h2>Your questions</h2><p class="question-count" role="status">{{ total() }} {{ total() === 1 ? 'question' : 'questions' }}</p></div>
+          @if (!questions().length) {
+            <div class="state-panel empty-state"><app-home-icon name="questions" />
+              @if (filters().text || filters().tag || filters().difficulty) {
+                <h2>No matching questions.</h2><p>Change or clear your filters and try again.</p>
+              } @else { <h2>No questions yet.</h2><p>Create your first question to get started.</p> }
+            </div>
+          } @else {
+            <div class="question-list">
+              @for (question of questions(); track question.id; let index = $index) {
+                <article class="question-card" [attr.aria-labelledby]="'question-' + question.id">
+                  <div class="question-topline"><span class="question-number">{{ (page() - 1) * pageSize + index + 1 }}</span><span class="type-badge">{{ typeNames[question.type] }}</span>@if (question.difficulty) { <span class="difficulty-badge">{{ difficultyNames[question.difficulty] }}</span> }</div>
+                  <h3 [id]="'question-' + question.id">{{ question.text }}</h3>
+                  @if (question.tags.length) { <ul class="tag-list" aria-label="Tags">@for (tag of question.tags; track $index) { <li>{{ tag }}</li> }</ul> }
+                  <details><summary>View answers ({{ question.options.length }})</summary><ol class="answer-list">@for (option of question.options; track $index; let optionIndex = $index) { <li><span>{{ optionText(question, optionIndex) }}</span>@if (option.isCorrect) { <span class="correct-answer">Correct</span> }</li> }</ol></details>
+                  <div class="question-actions"><button class="edit-question" type="button" (click)="openForm(question)" [attr.aria-label]="'Edit question ' + ((page() - 1) * pageSize + index + 1)">Edit</button><button class="delete-question" type="button" (click)="openDelete(question)" [attr.aria-label]="'Delete question ' + ((page() - 1) * pageSize + index + 1)">Delete</button></div>
+                </article>
+              }
+            </div>
+            <nav class="pagination" aria-label="Question pages"><button class="secondary-button previous-page" type="button" [disabled]="page() <= 1" (click)="loadQuestions(page() - 1)">Previous</button><span>Page {{ page() }} of {{ pageCount() }}</span><button class="secondary-button next-page" type="button" [disabled]="page() >= pageCount()" (click)="loadQuestions(page() + 1)">Next</button></nav>
+          }
+        }
+        }
+      }
+    </section>
+  </div>
+  @if (questionToDelete(); as question) { <app-delete-question-dialog [question]="question" [canDelete]="true" [pending]="deletingQuestion()" [errorMessage]="deleteError()" (cancelled)="questionToDelete.set(null)" (confirmed)="deleteQuestion($event)" /> }
+</main>

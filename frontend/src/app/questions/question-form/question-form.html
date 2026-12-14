@@ -1,0 +1,29 @@
+<section class="question-editor" aria-labelledby="editor-title">
+  <div class="editor-heading"><h2 id="editor-title">{{ question() ? 'Edit question' : 'New question' }}</h2><p>{{ question() ? 'Review your question and answer options.' : 'Write a question and choose one correct answer.' }}</p></div>
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate [attr.aria-busy]="saving()">
+    <fieldset [disabled]="saving()">
+      <div class="form-row">
+        <div class="field"><label for="question-type">Question type</label><select id="question-type" formControlName="type"><option value="SINGLE_CHOICE">Single choice</option><option value="TRUE_FALSE">True or false</option></select></div>
+        <div class="field"><label for="question-difficulty">Difficulty <span>(optional)</span></label><select id="question-difficulty" formControlName="difficulty"><option value="">Not set</option><option value="EASY">Easy</option><option value="MEDIUM">Medium</option><option value="HARD">Hard</option></select></div>
+      </div>
+      <div class="field"><label for="question-text">Question</label><textarea #questionText id="question-text" formControlName="text" rows="3" placeholder="What would you like to ask?" [attr.aria-invalid]="invalid(form.controls.text)" [attr.aria-describedby]="invalid(form.controls.text) ? 'question-text-error' : null"></textarea>@if (invalid(form.controls.text)) { <p class="field-error" id="question-text-error">Enter the question text.</p> }</div>
+      <div class="options-heading"><h3>Answer options</h3><span>{{ form.controls.type.value === 'TRUE_FALSE' ? 'Choose True or False' : '2 to 6 choices' }}</span></div>
+      <p class="field-hint" id="options-hint">Select the circle beside the correct answer.</p>
+      <div formArrayName="options" class="options-list" role="group" aria-label="Answer options" aria-describedby="options-hint">
+        @for (option of form.controls.options.controls; track option; let index = $index) {
+          <div class="option-field" [formGroupName]="index">
+            <div class="option-row"><input class="correct-radio" type="radio" name="correctOption" [formControl]="form.controls.correctOption" [value]="index" [attr.aria-label]="'Mark option ' + (index + 1) + ' as correct'" /><div class="option-input"><label [for]="'option-' + index">Option {{ index + 1 }}</label><input [id]="'option-' + index" formControlName="text" [readonly]="form.controls.type.value === 'TRUE_FALSE'" [attr.aria-invalid]="invalid(option.controls.text)" [attr.aria-describedby]="invalid(option.controls.text) ? 'option-error-' + index : null" /></div>@if (form.controls.type.value === 'SINGLE_CHOICE') { <button class="remove-option" type="button" [disabled]="form.controls.options.length <= 2" (click)="removeOption(index)" [attr.aria-label]="'Remove option ' + (index + 1)">Remove</button> }</div>
+            @if (invalid(option.controls.text)) { <p class="field-error option-error" [id]="'option-error-' + index">Enter this answer option.</p> }
+          </div>
+        }
+      </div>
+      @if (submitted() && form.hasError('duplicateOptions')) { <p class="field-error">Answer options must be different.</p> }
+      @if (invalid(form.controls.correctOption)) { <p class="field-error">Choose one correct answer.</p> }
+      @if (form.controls.type.value === 'SINGLE_CHOICE') { <button class="add-option" type="button" [disabled]="form.controls.options.length >= 6" (click)="addOption()">+ Add option</button> }
+      <div class="field tags-field"><label for="question-tags">Tags <span>(optional)</span></label><input id="question-tags" formControlName="tags" placeholder="e.g. mathematics, seminar 1" aria-describedby="tags-hint" /><p class="field-hint" id="tags-hint">Separate tags with commas.</p></div>
+    </fieldset>
+    @if (!canSave()) { <p class="availability-note" role="status">Saving changes will be available soon.</p> }
+    @if (errorMessage()) { <p class="request-error" role="alert">{{ errorMessage() }}</p> }
+    <div class="form-actions"><button class="cancel-button" type="button" [disabled]="saving()" (click)="cancelled.emit()">Cancel</button><button class="save-button" type="submit" [disabled]="saving() || !canSave()">{{ saving() ? (question() ? 'Saving...' : 'Creating...') : (question() ? 'Save changes' : 'Create question') }}</button></div>
+  </form>
+</section>

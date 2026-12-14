@@ -46,6 +46,12 @@ The home page shows navigation from the role verified by `GET /api/me`. Students
 
 Sections are defined in `src/app/home/home-navigation.ts`. A null route keeps the destination visible and disabled, with Coming soon shown. Set a route only after both its frontend screen and required BFF endpoints are available. The home page does not probe unfinished endpoints.
 
+## Question bank
+
+Instructors can open /questions after their role is verified by GET /api/me. The page lists questions using GET /api/questions?page=&pageSize= and creates them with POST /api/questions. Single-choice questions have 2 to 6 distinct options and exactly one correct answer. True-or-false questions have two fixed options. Difficulty and comma-separated tags are optional.
+
+BFF errors remain visible and a failed submission keeps the form values. Instructors can edit questions with PUT /api/questions/:id and delete them after confirmation with DELETE /api/questions/:id. Import and export use POST /api/questions/import and GET /api/questions/export. All requests use the signed-in professor's access token. The quiz-bank microservice is written in Python.
+
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:

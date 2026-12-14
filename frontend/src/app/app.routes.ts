@@ -28,6 +28,13 @@ export const routes: Routes = [
     title: 'Home | Live Quiz'
   },
   {
+    path: 'questions',
+    loadComponent: () =>
+      import('./questions/question-bank-page/question-bank-page').then((page) => page.QuestionBankPage),
+    canActivate: [authGuard],
+    title: 'Question bank | Live Quiz'
+  },
+  {
     path: 'quizzes',
     loadComponent: () => import('./quizzes/quiz-page').then(page => page.QuizPage),
     canActivate: [authGuard],

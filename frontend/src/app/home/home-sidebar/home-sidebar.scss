@@ -6,7 +6,7 @@
 .brand-period { color: #98bded; }
 .navigation-label { margin: 44px 12px 14px; color: #a4bbda; font-size: 11px; font-weight: 600; letter-spacing: 1.2px; }
 .navigation { display: grid; gap: 8px; }
-.home-link { display: flex; align-items: center; gap: 11px; min-height: 44px; padding: 12px 14px; border-radius: 12px; background: #274c7a; color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; }
+.home-link { display: flex; align-items: center; gap: 11px; min-height: 44px; padding: 12px 14px; border-radius: 12px; background: transparent; color: #e4edfc; font-size: 13px; font-weight: 600; text-decoration: none; }
 .home-link app-home-icon { width: 18px; height: 18px; }
 .sidebar-footer { margin-top: auto; padding: 60px 12px 0; }
 .footer-mark { display: block; margin-bottom: 12px; color: #aacafa; font-size: 40px; font-weight: 650; letter-spacing: -3px; }
@@ -46,3 +46,5 @@
   .reserved-link, .section-navigation-link { padding: 9px 10px; font-size: 12px; }
   .reserved-link app-home-icon.nav-lock { display: none; }
 }
+
+.home-link.active, .section-navigation-link.active { background: #274c7a; color: #fff; font-weight: 600; }
