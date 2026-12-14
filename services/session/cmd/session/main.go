@@ -19,6 +19,7 @@ import (
 	"github.com/live-quiz-platform/live-quiz/services/session/internal/config"
 	"github.com/live-quiz-platform/live-quiz/services/session/internal/database"
 	"github.com/live-quiz-platform/live-quiz/services/session/internal/identity"
+	"github.com/live-quiz-platform/live-quiz/services/session/internal/quizbank"
 )
 
 func main() {
@@ -52,6 +53,15 @@ func run() error {
 	defer identityConn.Close()
 	if identityClient == nil {
 		return fmt.Errorf("identity client is required")
+	}
+
+	quizConn, quizClient, err := quizbank.Dial(cfg.QuizBank)
+	if err != nil {
+		return err
+	}
+	defer quizConn.Close()
+	if quizClient == nil {
+		return fmt.Errorf("quiz-bank client is required")
 	}
 
 	grpcServer, healthServer, err := newGRPCServer(cfg.GRPC)
