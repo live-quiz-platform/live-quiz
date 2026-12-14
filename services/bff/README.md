@@ -3,7 +3,7 @@
 Serviciu NestJS / TypeScript. Singurul entrypoint HTTP pentru frontend.
 
 - REST/JSON pe port `3001`
-- gRPC către `identity` (TLS) și `quiz-bank` (plaintext)
+- gRPC către `identity` (TLS), `quiz-bank` și `course` (plaintext)
 - Fără bază de date proprie
 - Login / refresh / logout via identity; `/me` validează JWT local
 
@@ -43,6 +43,8 @@ docker compose cp identity:/run/identity-tls/ca.crt .local/identity-tls/ca.crt
 - `IDENTITY_JWT_SECRET` — **același** secret ca identity (din root `.env` / compose), minim 32 caractere
 - `QUIZ_BANK_GRPC_URL=localhost:50052`
 - `QUIZ_BANK_PROTO_ROOT=../../proto`
+- `COURSE_GRPC_URL=localhost:50053`
+- `COURSE_PROTO_PATH=../../proto/course/v1/course.proto`
 
 ---
 
@@ -74,17 +76,20 @@ Prefix global: `/api`
 | `POST` | `/api/questions` | 201 | creeaza intrebare |
 | `GET` | `/api/quizzes/:id` | 200 | detalii quiz |
 | `POST` | `/api/quizzes` | 201 | creeaza quiz |
+| `GET` | `/api/courses` | 200 | lista cursuri (admin / profesor) |
+| `POST` | `/api/courses` | 201 | creeaza curs (admin) |
+| `GET` | `/api/courses/:id` | 200 | detalii curs |
+| `GET` | `/api/courses/:id/groups` | 200 | grupele unui curs (admin) |
+| `POST` | `/api/courses/:id/groups` | 201 | creeaza grupa (admin) |
 
 Body-uri, erori (400/401/403/404/409/…) si exemple: vezi [`CONTRACT.md`](./CONTRACT.md).
 
-### Auth pe quiz-bank (temporar)
+### Auth pe quiz-bank / course
 
-Rutele de questions/quizzes trimit încă metadata gRPC de dezvoltare:
+Rutele protejate verifica JWT local (`IDENTITY_JWT_SECRET`) si trimit metadata gRPC:
 
-- `x-user-id: dev-teacher`
-- `x-user-role: TEACHER`
-
-(`professor` din identity se mapeaza la `TEACHER` in clientul gRPC.) Următorul pas: folosi JWT-ul de pe login în loc de `DEV_TEACHER`.
+- quiz-bank: `x-user-id` + `x-user-role` (`professor` → `TEACHER`)
+- course: `x-user-id` + `x-user-role` (rolul din JWT, fara remapare)
 
 ---
 
@@ -93,9 +98,10 @@ Rutele de questions/quizzes trimit încă metadata gRPC de dezvoltare:
 ```
 src/
   health/          # GET /health
-  users/           # register, login, refresh, logout, me
+  users/           # register, login, refresh, logout, me, admin users
   identity/        # client gRPC identity + mapare erori
   quiz-bank/       # questions/quizzes HTTP + client gRPC quiz-bank
+  course/          # courses/groups HTTP + client gRPC course
 test/              # e2e
 ```
 

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { CourseModule } from './course/course.module';
 import { HealthModule } from './health/health.module';
 import { QuizBankModule } from './quiz-bank/quiz-bank.module';
 import { UsersModule } from './users/users.module';
@@ -10,6 +11,7 @@ import { UsersModule } from './users/users.module';
     HealthModule,
     UsersModule,
     QuizBankModule,
+    CourseModule,
   ],
 })
 export class AppModule {}

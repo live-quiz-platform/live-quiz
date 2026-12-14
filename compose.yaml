@@ -267,6 +267,8 @@ services:
       IDENTITY_PROTO_PATH: /app/proto/identity/v1/identity.proto
       IDENTITY_JWT_SECRET: ${IDENTITY_JWT_SECRET:?IDENTITY_JWT_SECRET is required}
       QUIZ_BANK_GRPC_URL: ${QUIZ_BANK_GRPC_URL:-quiz-bank:50052}
+      COURSE_GRPC_URL: ${COURSE_GRPC_URL:-course:50053}
+      COURSE_PROTO_PATH: /app/proto/course/v1/course.proto
 
     ports:
       - "${BFF_PORT:-3001}:3001"
@@ -277,6 +279,8 @@ services:
     depends_on:
       identity:
         condition: service_healthy
+      course:
+        condition: service_started
 
     healthcheck:
       test:

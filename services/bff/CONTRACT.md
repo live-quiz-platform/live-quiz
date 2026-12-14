@@ -8,7 +8,7 @@ CORS: origin din `CORS_ORIGIN` (default `http://localhost:5173`)
 
 Content-Type pentru request-uri cu body: `application/json`
 
-Auth pe rutele de quiz (temporar pe BFF): pana exista JWT, BFF trimite spre quiz-bank un profesor de dezvoltare (`dev-teacher` / `TEACHER`).
+Auth pe rutele protejate: `Authorization: Bearer <accessToken>`. BFF verifica JWT local (`IDENTITY_JWT_SECRET`) si înainteaza identity metadata catre microservicii.
 
 ---
 
@@ -234,6 +234,80 @@ Cer Bearer cu rol `administrator`. Identity primeste metadata `user_id` + `role`
 | `409` | conflict (ex. intrebare deja in quiz) |
 | `412` | preconditie esuata (ex. stergere ultima intrebare) |
 | `503` / `502` | quiz-bank indisponibil / eroare generica |
+
+---
+
+## Courses & Groups
+
+Toate rutele de courses cer `Authorization: Bearer <accessToken>`.
+BFF verifica JWT local si trimite `x-user-id` / `x-user-role` catre course.
+Rolul din JWT se trimite neschimbat (`professor`, `administrator`); course nu accepta `TEACHER`.
+
+| Method | Path | Rol | Note |
+|--------|------|-----|------|
+| `GET` | `/api/courses` | `administrator`, `professor` | query optional: `page`, `pageSize`, `professorId` (doar admin) |
+| `POST` | `/api/courses` | `administrator` | `201`; body: `{ "name", "professorId" }` |
+| `GET` | `/api/courses/:id` | `administrator`, `professor` | include `enrollmentCode` |
+| `GET` | `/api/courses/:id/groups` | `administrator` | query optional: `page`, `pageSize` |
+| `POST` | `/api/courses/:id/groups` | `administrator` | `201`; body: `{ "name" }` |
+
+`GET /api/courses` pentru `professor` intoarce doar cursurile lui (course forțează `professor_id` = caller).
+Studenții primesc `403` pe aceste rute; BFF nu expune lista admin către student.
+
+#### Success shapes
+
+```json
+{
+  "courses": [
+    {
+      "id": "course-1",
+      "name": "Sisteme Distribuite",
+      "enrollmentCode": "AB12CD34",
+      "professorId": "teacher-1",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "updatedAt": "2026-12-01T10:00:00Z"
+    }
+  ],
+  "total": 1
+}
+```
+
+```json
+{
+  "groups": [
+    {
+      "id": "group-1",
+      "courseId": "course-1",
+      "name": "Grupa 101",
+      "createdAt": "2026-12-01T11:00:00Z",
+      "updatedAt": "2026-12-01T11:00:00Z"
+    }
+  ],
+  "total": 1
+}
+```
+
+#### Errors (courses / groups)
+
+| Status | Cand | Exemplu `message` |
+|--------|------|-------------------|
+| `400` | validare BFF sau `INVALID_ARGUMENT` | `name must be longer than or equal to 2 characters` |
+| `401` | Bearer lipsa / JWT invalid | `missing access token` |
+| `403` | rol nepermis pe BFF sau pe course | `acces permis doar administratorilor` |
+| `404` | curs / grupa inexistenta | `cursul nu exista` |
+| `409` | nume duplicat / conflict | `numele cursului exista deja` |
+| `412` | profesor inactiv / fara rol professor | `profesorul asignat este inactiv sau nu are rolul professor` |
+| `503` / `502` | course indisponibil / eroare generica | `course service unavailable` |
+
+### Blocaje (inca fara rute BFF)
+
+Acestea asteapta RPC-uri / modele in microservicii; BFF nu le fakeneste:
+
+| Nevoie FE | Serviciu | Ce lipseste | Erori asteptate cand exista |
+|-----------|----------|-------------|-----------------------------|
+| Student: cursurile / grupele mele | `course` | RPC student-scoped (`ListStudentCourses` / `ListStudentGroups` sau echivalent) + membership | `401` / `403` pe rol gresit |
+| Student: enroll cu cod | `course` | RPC `EnrollStudent` + tabel enrollment (US-05) | cod invalid → `404` cu mesaj clar; deja inscris → `409` cu mesaj clar |
+| Admin: lista profesori pentru create-course | `identity` | RPC `ListUsers` / `ListProfessors` (acum exista doar `GetUser` pe id) | `403` pentru non-admin |
 
 ---
 
