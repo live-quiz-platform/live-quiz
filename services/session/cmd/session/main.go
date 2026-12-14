@@ -16,10 +16,13 @@ import (
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/reflection"
 
+	sessionv1 "github.com/live-quiz-platform/live-quiz/services/session/api/session/v1"
 	"github.com/live-quiz-platform/live-quiz/services/session/internal/config"
 	"github.com/live-quiz-platform/live-quiz/services/session/internal/database"
 	"github.com/live-quiz-platform/live-quiz/services/session/internal/identity"
 	"github.com/live-quiz-platform/live-quiz/services/session/internal/quizbank"
+	"github.com/live-quiz-platform/live-quiz/services/session/internal/session/postgres"
+	"github.com/live-quiz-platform/live-quiz/services/session/internal/transport/grpcserver"
 )
 
 func main() {
@@ -68,6 +71,15 @@ func run() error {
 	if err != nil {
 		return err
 	}
+
+	sessionv1.RegisterSessionServiceServer(
+		grpcServer,
+		grpcserver.NewServer(
+			identityClient,
+			quizClient,
+			postgres.NewRepository(pool),
+		),
+	)
 
 	listener, err := net.Listen(
 		"tcp",
@@ -119,7 +131,10 @@ func newGRPCServer(cfg config.GRPCConfig) (*grpc.Server, *health.Server, error) 
 		return nil, nil, fmt.Errorf("load gRPC TLS credentials: %w", err)
 	}
 
-	grpcServer := grpc.NewServer(grpc.Creds(transportCredentials))
+	grpcServer := grpc.NewServer(
+		grpc.Creds(transportCredentials),
+		grpc.UnaryInterceptor(grpcserver.IdentityInterceptor),
+	)
 
 	healthServer := health.NewServer()
 	healthpb.RegisterHealthServer(grpcServer, healthServer)

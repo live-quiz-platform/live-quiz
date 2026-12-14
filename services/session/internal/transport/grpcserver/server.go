@@ -1,0 +1,125 @@
+package grpcserver
+
+import (
+	"context"
+	"strings"
+
+	sessionv1 "github.com/live-quiz-platform/live-quiz/services/session/api/session/v1"
+	"github.com/live-quiz-platform/live-quiz/services/session/internal/session"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
+)
+
+type Server struct {
+	sessionv1.UnimplementedSessionServiceServer
+	users   session.UserLookup
+	quizzes session.QuizSource
+	store   session.SessionStore
+}
+
+func NewServer(
+	users session.UserLookup,
+	quizzes session.QuizSource,
+	store session.SessionStore,
+) *Server {
+	return &Server{
+		users:   users,
+		quizzes: quizzes,
+		store:   store,
+	}
+}
+
+func IdentityInterceptor(
+	ctx context.Context,
+	req any,
+	info *grpc.UnaryServerInfo,
+	handler grpc.UnaryHandler,
+) (any, error) {
+	if strings.HasPrefix(info.FullMethod, "/grpc.health.v1.") {
+		return handler(ctx, req)
+	}
+
+	userID, role := callerFromContext(ctx)
+	if userID == "" || role == "" {
+		return nil, status.Error(codes.PermissionDenied, "missing caller identity")
+	}
+
+	return handler(ctx, req)
+}
+
+func (s *Server) CreateSession(
+	ctx context.Context,
+	req *sessionv1.CreateSessionRequest,
+) (*sessionv1.CreateSessionResponse, error) {
+	userID, role := callerFromContext(ctx)
+	item, err := session.CreateSession(
+		ctx,
+		s.users,
+		s.quizzes,
+		s.store,
+		userID,
+		role,
+		req.GetQuizId(),
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return &sessionv1.CreateSessionResponse{
+		SessionId: item.ID,
+		JoinCode:  item.JoinCode,
+		State:     sessionState(item.State),
+	}, nil
+}
+
+func (s *Server) GetSession(
+	ctx context.Context,
+	req *sessionv1.GetSessionRequest,
+) (*sessionv1.GetSessionResponse, error) {
+	userID, role := callerFromContext(ctx)
+	item, err := session.GetSession(ctx, s.store, userID, role, req.GetSessionId())
+	if err != nil {
+		return nil, err
+	}
+
+	return &sessionv1.GetSessionResponse{
+		SessionId:    item.ID,
+		JoinCode:     item.JoinCode,
+		State:        sessionState(item.State),
+		Participants: []*sessionv1.Participant{},
+	}, nil
+}
+
+func callerFromContext(ctx context.Context) (string, string) {
+	md, ok := metadata.FromIncomingContext(ctx)
+	if !ok {
+		return "", ""
+	}
+
+	return firstMetadata(md, "x-user-id"), firstMetadata(md, "x-user-role")
+}
+
+func firstMetadata(md metadata.MD, key string) string {
+	values := md.Get(key)
+	if len(values) == 0 {
+		return ""
+	}
+	return strings.TrimSpace(values[0])
+}
+
+func sessionState(state string) sessionv1.SessionState {
+	switch state {
+	case session.StateLobby:
+		return sessionv1.SessionState_SESSION_STATE_LOBBY
+	case session.StateQuestionOpen:
+		return sessionv1.SessionState_SESSION_STATE_QUESTION_OPEN
+	case session.StateQuestionClosed:
+		return sessionv1.SessionState_SESSION_STATE_QUESTION_CLOSED
+	case session.StateFinished:
+		return sessionv1.SessionState_SESSION_STATE_FINISHED
+	default:
+		return sessionv1.SessionState_SESSION_STATE_UNSPECIFIED
+	}
+}

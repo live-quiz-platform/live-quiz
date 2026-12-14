@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package session.v1;
+
+option go_package = "github.com/live-quiz-platform/live-quiz/services/session/api/session/v1;sessionv1";
+
+enum SessionState {
+  SESSION_STATE_UNSPECIFIED = 0;
+  SESSION_STATE_LOBBY = 1;
+  SESSION_STATE_QUESTION_OPEN = 2;
+  SESSION_STATE_QUESTION_CLOSED = 3;
+  SESSION_STATE_FINISHED = 4;
+}
+
+message CreateSessionRequest {
+  string quiz_id = 1;
+}
+
+message CreateSessionResponse {
+  string session_id = 1;
+  string join_code = 2;
+  SessionState state = 3;
+}
+
+message Participant {
+  string user_id = 1;
+  string display_name = 2;
+}
+
+message GetSessionRequest {
+  string session_id = 1;
+}
+
+message GetSessionResponse {
+  string session_id = 1;
+  string join_code = 2;
+  SessionState state = 3;
+  repeated Participant participants = 4;
+}
+
+service SessionService {
+  rpc CreateSession(CreateSessionRequest) returns (CreateSessionResponse);
+  rpc GetSession(GetSessionRequest) returns (GetSessionResponse);
+}
