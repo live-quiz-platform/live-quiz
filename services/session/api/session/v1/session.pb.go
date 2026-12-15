@@ -574,15 +574,18 @@ func (x *LiveQuestion) GetDeadlineAt() *timestamppb.Timestamp {
 }
 
 type GetSessionResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	JoinCode      string                 `protobuf:"bytes,2,opt,name=join_code,json=joinCode,proto3" json:"join_code,omitempty"`
-	State         SessionState           `protobuf:"varint,3,opt,name=state,proto3,enum=session.v1.SessionState" json:"state,omitempty"`
-	Participants  []*Participant         `protobuf:"bytes,4,rep,name=participants,proto3" json:"participants,omitempty"`
-	Question      *LiveQuestion          `protobuf:"bytes,5,opt,name=question,proto3" json:"question,omitempty"`
-	Ranking       []*RankingEntry        `protobuf:"bytes,6,rep,name=ranking,proto3" json:"ranking,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	SessionId       string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	JoinCode        string                 `protobuf:"bytes,2,opt,name=join_code,json=joinCode,proto3" json:"join_code,omitempty"`
+	State           SessionState           `protobuf:"varint,3,opt,name=state,proto3,enum=session.v1.SessionState" json:"state,omitempty"`
+	Participants    []*Participant         `protobuf:"bytes,4,rep,name=participants,proto3" json:"participants,omitempty"`
+	Question        *LiveQuestion          `protobuf:"bytes,5,opt,name=question,proto3" json:"question,omitempty"`
+	Ranking         []*RankingEntry        `protobuf:"bytes,6,rep,name=ranking,proto3" json:"ranking,omitempty"`
+	RemainingMs     int32                  `protobuf:"varint,7,opt,name=remaining_ms,json=remainingMs,proto3" json:"remaining_ms,omitempty"`
+	AlreadyAnswered bool                   `protobuf:"varint,8,opt,name=already_answered,json=alreadyAnswered,proto3" json:"already_answered,omitempty"`
+	OptionIds       []string               `protobuf:"bytes,9,rep,name=option_ids,json=optionIds,proto3" json:"option_ids,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *GetSessionResponse) Reset() {
@@ -653,6 +656,27 @@ func (x *GetSessionResponse) GetQuestion() *LiveQuestion {
 func (x *GetSessionResponse) GetRanking() []*RankingEntry {
 	if x != nil {
 		return x.Ranking
+	}
+	return nil
+}
+
+func (x *GetSessionResponse) GetRemainingMs() int32 {
+	if x != nil {
+		return x.RemainingMs
+	}
+	return 0
+}
+
+func (x *GetSessionResponse) GetAlreadyAnswered() bool {
+	if x != nil {
+		return x.AlreadyAnswered
+	}
+	return false
+}
+
+func (x *GetSessionResponse) GetOptionIds() []string {
+	if x != nil {
+		return x.OptionIds
 	}
 	return nil
 }
@@ -1428,7 +1452,7 @@ const file_session_v1_session_proto_rawDesc = "" +
 	"\x04type\x18\x03 \x01(\tR\x04type\x120\n" +
 	"\aoptions\x18\x04 \x03(\v2\x16.session.v1.LiveOptionR\aoptions\x12;\n" +
 	"\vdeadline_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"deadlineAt\"\xa7\x02\n" +
+	"deadlineAt\"\x94\x03\n" +
 	"\x12GetSessionResponse\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1b\n" +
@@ -1436,7 +1460,11 @@ const file_session_v1_session_proto_rawDesc = "" +
 	"\x05state\x18\x03 \x01(\x0e2\x18.session.v1.SessionStateR\x05state\x12;\n" +
 	"\fparticipants\x18\x04 \x03(\v2\x17.session.v1.ParticipantR\fparticipants\x124\n" +
 	"\bquestion\x18\x05 \x01(\v2\x18.session.v1.LiveQuestionR\bquestion\x122\n" +
-	"\aranking\x18\x06 \x03(\v2\x18.session.v1.RankingEntryR\aranking\"(\n" +
+	"\aranking\x18\x06 \x03(\v2\x18.session.v1.RankingEntryR\aranking\x12!\n" +
+	"\fremaining_ms\x18\a \x01(\x05R\vremainingMs\x12)\n" +
+	"\x10already_answered\x18\b \x01(\bR\x0falreadyAnswered\x12\x1d\n" +
+	"\n" +
+	"option_ids\x18\t \x03(\tR\toptionIds\"(\n" +
 	"\x12JoinSessionRequest\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\"d\n" +
 	"\x13JoinSessionResponse\x12\x1d\n" +

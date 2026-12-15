@@ -74,6 +74,9 @@ message GetSessionResponse {
   repeated Participant participants = 4;
   LiveQuestion question = 5;
   repeated RankingEntry ranking = 6;
+  int32 remaining_ms = 7;
+  bool already_answered = 8;
+  repeated string option_ids = 9;
 }
 
 message JoinSessionRequest {

@@ -233,7 +233,6 @@ func assertRankingEntrySchema(t *testing.T, ranking []*sessionv1.RankingEntry) {
 	assertFieldsOnly(t, ranking[0].ProtoReflect().Descriptor(), "display_name", "score")
 	assertNoOptionIDsOnRanking(t, (&sessionv1.RankingEntry{}).ProtoReflect().Descriptor())
 	assertNoOptionIDsOnRanking(t, (&sessionv1.SessionEvent{}).ProtoReflect().Descriptor())
-	assertNoOptionIDsOnRanking(t, (&sessionv1.GetSessionResponse{}).ProtoReflect().Descriptor())
 }
 
 func assertNoOptionIDsOnRanking(t *testing.T, descriptor protoreflect.MessageDescriptor) {
