@@ -142,6 +142,22 @@ message OpenLobbyResponse {
   SessionState state = 3;
 }
 
+message ListScheduledSessionsRequest {
+  string course_id = 1;
+}
+
+message ScheduledSession {
+  string session_id = 1;
+  string quiz_id = 2;
+  string course_id = 3;
+  string title = 4;
+  google.protobuf.Timestamp scheduled_at = 5;
+}
+
+message ListScheduledSessionsResponse {
+  repeated ScheduledSession sessions = 1;
+}
+
 message WatchSessionRequest {
   string session_id = 1;
 }
@@ -166,5 +182,6 @@ service SessionService {
   rpc FinishSession(FinishSessionRequest) returns (FinishSessionResponse);
   rpc ScheduleSession(ScheduleSessionRequest) returns (ScheduleSessionResponse);
   rpc OpenLobby(OpenLobbyRequest) returns (OpenLobbyResponse);
+  rpc ListScheduledSessions(ListScheduledSessionsRequest) returns (ListScheduledSessionsResponse);
   rpc WatchSession(WatchSessionRequest) returns (stream SessionEvent);
 }
