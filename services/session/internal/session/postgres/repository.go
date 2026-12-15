@@ -296,6 +296,43 @@ func (r *Repository) HasParticipant(ctx context.Context, sessionID, userID strin
 	return joined, nil
 }
 
+func (r *Repository) ListRanking(ctx context.Context, sessionID string) ([]session.RankingEntry, error) {
+	rows, err := r.pool.Query(
+		ctx,
+		`SELECT
+			p.display_name,
+			COALESCE(SUM(a.score), 0) AS score
+		 FROM session_participants p
+		 LEFT JOIN session_answers a
+		   ON a.session_id = p.session_id
+		  AND a.user_id = p.user_id
+		 WHERE p.session_id = $1
+		 GROUP BY p.user_id, p.display_name
+		 ORDER BY
+			COALESCE(SUM(a.score), 0) DESC,
+			MAX(a.submitted_at) ASC NULLS LAST,
+			p.display_name ASC`,
+		sessionID,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("list ranking: %w", err)
+	}
+	defer rows.Close()
+
+	ranking := make([]session.RankingEntry, 0)
+	for rows.Next() {
+		var entry session.RankingEntry
+		if err := rows.Scan(&entry.DisplayName, &entry.Score); err != nil {
+			return nil, fmt.Errorf("scan ranking: %w", err)
+		}
+		ranking = append(ranking, entry)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate ranking: %w", err)
+	}
+	return ranking, nil
+}
+
 func (r *Repository) HasConnectedParticipant(ctx context.Context, sessionID string) (bool, error) {
 	var connected bool
 	err := r.pool.QueryRow(

@@ -18,11 +18,17 @@ type Event struct {
 	JoinCode     string
 	Participants []Participant
 	Question     *PublicQuestion
+	Ranking      []RankingEntry
 }
 
 type Participant struct {
 	UserID      string
 	DisplayName string
+}
+
+type RankingEntry struct {
+	DisplayName string
+	Score       float64
 }
 
 type Hub struct {

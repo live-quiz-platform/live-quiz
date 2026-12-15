@@ -39,6 +39,11 @@ message Participant {
   string display_name = 2;
 }
 
+message RankingEntry {
+  string display_name = 1;
+  double score = 2;
+}
+
 message GetSessionRequest {
   string session_id = 1;
 }
@@ -62,6 +67,7 @@ message GetSessionResponse {
   SessionState state = 3;
   repeated Participant participants = 4;
   LiveQuestion question = 5;
+  repeated RankingEntry ranking = 6;
 }
 
 message JoinSessionRequest {
@@ -131,6 +137,7 @@ message SessionEvent {
   string join_code = 4;
   repeated Participant participants = 5;
   LiveQuestion question = 6;
+  repeated RankingEntry ranking = 7;
 }
 
 service SessionService {

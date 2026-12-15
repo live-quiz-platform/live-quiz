@@ -137,7 +137,19 @@ func sessionEvent(event session.Event) *sessionv1.SessionEvent {
 		JoinCode:     event.JoinCode,
 		Participants: sessionParticipants(event.Participants),
 		Question:     liveQuestion(event.Question),
+		Ranking:      sessionRanking(event.Ranking),
 	}
+}
+
+func sessionRanking(ranking []session.RankingEntry) []*sessionv1.RankingEntry {
+	mapped := make([]*sessionv1.RankingEntry, 0, len(ranking))
+	for _, entry := range ranking {
+		mapped = append(mapped, &sessionv1.RankingEntry{
+			DisplayName: entry.DisplayName,
+			Score:       entry.Score,
+		})
+	}
+	return mapped
 }
 
 func liveQuestion(question *session.PublicQuestion) *sessionv1.LiveQuestion {
@@ -270,11 +282,17 @@ func (s *Server) FinishSession(
 		return nil, err
 	}
 
+	ranking, err := s.store.ListRanking(ctx, item.ID)
+	if err != nil {
+		return nil, err
+	}
+
 	s.PublishSessionEvent(session.Event{
 		SessionID: item.ID,
 		Type:      session.EventSessionFinished,
 		State:     item.State,
 		JoinCode:  item.JoinCode,
+		Ranking:   ranking,
 	})
 
 	return &sessionv1.FinishSessionResponse{
@@ -392,12 +410,21 @@ func (s *Server) GetSession(
 		return nil, err
 	}
 
+	var ranking []session.RankingEntry
+	if item.State == session.StateFinished {
+		ranking, err = s.store.ListRanking(ctx, item.ID)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	return &sessionv1.GetSessionResponse{
 		SessionId:    item.ID,
 		JoinCode:     item.JoinCode,
 		State:        sessionState(item.State),
 		Participants: sessionParticipants(participants),
 		Question:     liveQuestion(session.CurrentPublicQuestion(item)),
+		Ranking:      sessionRanking(ranking),
 	}, nil
 }
 
