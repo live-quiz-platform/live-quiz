@@ -182,6 +182,52 @@ func (r *Repository) GetByID(ctx context.Context, sessionID string) (session.Ses
 	return item, nil
 }
 
+func (r *Repository) GetByJoinCode(ctx context.Context, code string) (session.Session, error) {
+	var item session.Session
+
+	err := r.pool.QueryRow(
+		ctx,
+		`SELECT
+			id::text,
+			owner_id,
+			source_quiz_id,
+			title,
+			join_code,
+			state,
+			time_per_question_seconds,
+			speed_bonus_enabled,
+			current_question_position,
+			deadline_at,
+			created_at
+		FROM sessions
+		WHERE join_code = $1
+		ORDER BY (state = $2), created_at DESC
+		LIMIT 1`,
+		code,
+		session.StateFinished,
+	).Scan(
+		&item.ID,
+		&item.OwnerID,
+		&item.SourceQuizID,
+		&item.Title,
+		&item.JoinCode,
+		&item.State,
+		&item.TimePerQuestionSeconds,
+		&item.SpeedBonusEnabled,
+		&item.CurrentQuestionPosition,
+		&item.DeadlineAt,
+		&item.CreatedAt,
+	)
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return session.Session{}, err
+		}
+		return session.Session{}, fmt.Errorf("load session by join code: %w", err)
+	}
+
+	return item, nil
+}
+
 func (r *Repository) JoinCodeHeld(ctx context.Context, code string) (bool, error) {
 	var held bool
 	err := r.pool.QueryRow(

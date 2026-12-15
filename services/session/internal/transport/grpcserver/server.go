@@ -163,6 +163,22 @@ func (s *Server) CreateSession(
 	}, nil
 }
 
+func (s *Server) JoinSession(
+	ctx context.Context,
+	req *sessionv1.JoinSessionRequest,
+) (*sessionv1.JoinSessionResponse, error) {
+	userID, role := callerFromContext(ctx)
+	item, err := session.JoinSession(ctx, s.users, s.store, userID, role, req.GetCode())
+	if err != nil {
+		return nil, err
+	}
+
+	return &sessionv1.JoinSessionResponse{
+		SessionId: item.ID,
+		State:     sessionState(item.State),
+	}, nil
+}
+
 func (s *Server) GetSession(
 	ctx context.Context,
 	req *sessionv1.GetSessionRequest,

@@ -34,6 +34,7 @@ type SessionStore interface {
 	SessionSaver
 	JoinCodeStore
 	GetByID(ctx context.Context, sessionID string) (Session, error)
+	GetByJoinCode(ctx context.Context, code string) (Session, error)
 }
 
 type randomJoinCodeSource struct{}
