@@ -3,8 +3,9 @@ package session
 import "sync"
 
 const (
-	EventSnapshot     = "snapshot"
-	EventStateChanged = "state_changed"
+	EventSnapshot          = "snapshot"
+	EventStateChanged      = "state_changed"
+	EventParticipantJoined = "participant_joined"
 )
 
 type Event struct {

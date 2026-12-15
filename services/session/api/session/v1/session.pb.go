@@ -79,9 +79,10 @@ func (SessionState) EnumDescriptor() ([]byte, []int) {
 type SessionEventType int32
 
 const (
-	SessionEventType_SESSION_EVENT_TYPE_UNSPECIFIED   SessionEventType = 0
-	SessionEventType_SESSION_EVENT_TYPE_SNAPSHOT      SessionEventType = 1
-	SessionEventType_SESSION_EVENT_TYPE_STATE_CHANGED SessionEventType = 2
+	SessionEventType_SESSION_EVENT_TYPE_UNSPECIFIED        SessionEventType = 0
+	SessionEventType_SESSION_EVENT_TYPE_SNAPSHOT           SessionEventType = 1
+	SessionEventType_SESSION_EVENT_TYPE_STATE_CHANGED      SessionEventType = 2
+	SessionEventType_SESSION_EVENT_TYPE_PARTICIPANT_JOINED SessionEventType = 3
 )
 
 // Enum value maps for SessionEventType.
@@ -90,11 +91,13 @@ var (
 		0: "SESSION_EVENT_TYPE_UNSPECIFIED",
 		1: "SESSION_EVENT_TYPE_SNAPSHOT",
 		2: "SESSION_EVENT_TYPE_STATE_CHANGED",
+		3: "SESSION_EVENT_TYPE_PARTICIPANT_JOINED",
 	}
 	SessionEventType_value = map[string]int32{
-		"SESSION_EVENT_TYPE_UNSPECIFIED":   0,
-		"SESSION_EVENT_TYPE_SNAPSHOT":      1,
-		"SESSION_EVENT_TYPE_STATE_CHANGED": 2,
+		"SESSION_EVENT_TYPE_UNSPECIFIED":        0,
+		"SESSION_EVENT_TYPE_SNAPSHOT":           1,
+		"SESSION_EVENT_TYPE_STATE_CHANGED":      2,
+		"SESSION_EVENT_TYPE_PARTICIPANT_JOINED": 3,
 	}
 )
 
@@ -655,11 +658,12 @@ const file_session_v1_session_proto_rawDesc = "" +
 	"\x13SESSION_STATE_LOBBY\x10\x01\x12\x1f\n" +
 	"\x1bSESSION_STATE_QUESTION_OPEN\x10\x02\x12!\n" +
 	"\x1dSESSION_STATE_QUESTION_CLOSED\x10\x03\x12\x1a\n" +
-	"\x16SESSION_STATE_FINISHED\x10\x04*}\n" +
+	"\x16SESSION_STATE_FINISHED\x10\x04*\xa8\x01\n" +
 	"\x10SessionEventType\x12\"\n" +
 	"\x1eSESSION_EVENT_TYPE_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bSESSION_EVENT_TYPE_SNAPSHOT\x10\x01\x12$\n" +
-	" SESSION_EVENT_TYPE_STATE_CHANGED\x10\x022\xd0\x02\n" +
+	" SESSION_EVENT_TYPE_STATE_CHANGED\x10\x02\x12)\n" +
+	"%SESSION_EVENT_TYPE_PARTICIPANT_JOINED\x10\x032\xd0\x02\n" +
 	"\x0eSessionService\x12T\n" +
 	"\rCreateSession\x12 .session.v1.CreateSessionRequest\x1a!.session.v1.CreateSessionResponse\x12K\n" +
 	"\n" +

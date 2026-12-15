@@ -73,11 +73,17 @@ func (s *Server) WatchSession(
 	events, unsubscribe := s.hub.Subscribe(item.ID)
 	defer unsubscribe()
 
+	participants, err := s.store.ListParticipants(stream.Context(), item.ID)
+	if err != nil {
+		return err
+	}
+
 	if err := stream.Send(sessionEvent(session.Event{
-		SessionID: item.ID,
-		Type:      session.EventSnapshot,
-		State:     item.State,
-		JoinCode:  item.JoinCode,
+		SessionID:    item.ID,
+		Type:         session.EventSnapshot,
+		State:        item.State,
+		JoinCode:     item.JoinCode,
+		Participants: participants,
 	})); err != nil {
 		return err
 	}
@@ -94,21 +100,26 @@ func (s *Server) WatchSession(
 	}
 }
 
-func sessionEvent(event session.Event) *sessionv1.SessionEvent {
-	participants := make([]*sessionv1.Participant, 0, len(event.Participants))
-	for _, participant := range event.Participants {
-		participants = append(participants, &sessionv1.Participant{
+func sessionParticipants(participants []session.Participant) []*sessionv1.Participant {
+	mapped := make([]*sessionv1.Participant, 0, len(participants))
+	for _, participant := range participants {
+		mapped = append(mapped, &sessionv1.Participant{
 			UserId:      participant.UserID,
 			DisplayName: participant.DisplayName,
 		})
 	}
+	return mapped
+}
 
+func sessionEvent(event session.Event) *sessionv1.SessionEvent {
 	eventType := sessionv1.SessionEventType_SESSION_EVENT_TYPE_UNSPECIFIED
 	switch event.Type {
 	case session.EventSnapshot:
 		eventType = sessionv1.SessionEventType_SESSION_EVENT_TYPE_SNAPSHOT
 	case session.EventStateChanged:
 		eventType = sessionv1.SessionEventType_SESSION_EVENT_TYPE_STATE_CHANGED
+	case session.EventParticipantJoined:
+		eventType = sessionv1.SessionEventType_SESSION_EVENT_TYPE_PARTICIPANT_JOINED
 	}
 
 	return &sessionv1.SessionEvent{
@@ -116,7 +127,7 @@ func sessionEvent(event session.Event) *sessionv1.SessionEvent {
 		Type:         eventType,
 		State:        sessionState(event.State),
 		JoinCode:     event.JoinCode,
-		Participants: participants,
+		Participants: sessionParticipants(event.Participants),
 	}
 }
 
@@ -168,10 +179,18 @@ func (s *Server) JoinSession(
 	req *sessionv1.JoinSessionRequest,
 ) (*sessionv1.JoinSessionResponse, error) {
 	userID, role := callerFromContext(ctx)
-	item, err := session.JoinSession(ctx, s.users, s.store, userID, role, req.GetCode())
+	item, participant, err := session.JoinSession(ctx, s.users, s.store, userID, role, req.GetCode())
 	if err != nil {
 		return nil, err
 	}
+
+	s.PublishSessionEvent(session.Event{
+		SessionID:    item.ID,
+		Type:         session.EventParticipantJoined,
+		State:        item.State,
+		JoinCode:     item.JoinCode,
+		Participants: []session.Participant{participant},
+	})
 
 	return &sessionv1.JoinSessionResponse{
 		SessionId: item.ID,
@@ -189,11 +208,16 @@ func (s *Server) GetSession(
 		return nil, err
 	}
 
+	participants, err := s.store.ListParticipants(ctx, item.ID)
+	if err != nil {
+		return nil, err
+	}
+
 	return &sessionv1.GetSessionResponse{
 		SessionId:    item.ID,
 		JoinCode:     item.JoinCode,
 		State:        sessionState(item.State),
-		Participants: []*sessionv1.Participant{},
+		Participants: sessionParticipants(participants),
 	}, nil
 }
 

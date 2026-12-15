@@ -2,9 +2,11 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/live-quiz-platform/live-quiz/services/session/internal/session"
@@ -226,6 +228,53 @@ func (r *Repository) GetByJoinCode(ctx context.Context, code string) (session.Se
 	}
 
 	return item, nil
+}
+
+func (r *Repository) SaveParticipant(ctx context.Context, sessionID string, participant session.Participant) error {
+	_, err := r.pool.Exec(
+		ctx,
+		`INSERT INTO session_participants (session_id, user_id, display_name, connected)
+		 VALUES ($1, $2, $3, TRUE)`,
+		sessionID,
+		participant.UserID,
+		participant.DisplayName,
+	)
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return session.ErrAlreadyJoined
+		}
+		return fmt.Errorf("save participant: %w", err)
+	}
+	return nil
+}
+
+func (r *Repository) ListParticipants(ctx context.Context, sessionID string) ([]session.Participant, error) {
+	rows, err := r.pool.Query(
+		ctx,
+		`SELECT user_id, display_name
+		 FROM session_participants
+		 WHERE session_id = $1
+		 ORDER BY joined_at, user_id`,
+		sessionID,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("list participants: %w", err)
+	}
+	defer rows.Close()
+
+	participants := make([]session.Participant, 0)
+	for rows.Next() {
+		var participant session.Participant
+		if err := rows.Scan(&participant.UserID, &participant.DisplayName); err != nil {
+			return nil, fmt.Errorf("scan participant: %w", err)
+		}
+		participants = append(participants, participant)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate participants: %w", err)
+	}
+	return participants, nil
 }
 
 func (r *Repository) JoinCodeHeld(ctx context.Context, code string) (bool, error) {

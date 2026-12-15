@@ -13,6 +13,7 @@ import (
 var (
 	ErrJoinCodeNotFound = status.Error(codes.NotFound, "join code not found")
 	ErrSessionNotLobby  = status.Error(codes.FailedPrecondition, "session is not in lobby")
+	ErrAlreadyJoined    = status.Error(codes.FailedPrecondition, "participant already joined")
 )
 
 func ValidJoinCode(code string) bool {
@@ -34,35 +35,46 @@ func JoinSession(
 	userID string,
 	role string,
 	code string,
-) (Session, error) {
+) (Session, Participant, error) {
 	if role != RoleStudent || userID == "" {
-		return Session{}, ErrPermissionDenied
+		return Session{}, Participant{}, ErrPermissionDenied
 	}
 	if !ValidJoinCode(code) {
-		return Session{}, ErrJoinCodeNotFound
+		return Session{}, Participant{}, ErrJoinCodeNotFound
 	}
 
 	item, err := store.GetByJoinCode(ctx, code)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return Session{}, ErrJoinCodeNotFound
+			return Session{}, Participant{}, ErrJoinCodeNotFound
 		}
-		return Session{}, err
+		return Session{}, Participant{}, err
 	}
 	if item.State != StateLobby {
-		return Session{}, ErrSessionNotLobby
+		return Session{}, Participant{}, ErrSessionNotLobby
 	}
 
 	user, err := users.GetUser(ctx, userID)
 	if err != nil {
 		if status.Code(err) == codes.NotFound || status.Code(err) == codes.InvalidArgument {
-			return Session{}, ErrFailedPrecondition
+			return Session{}, Participant{}, ErrFailedPrecondition
 		}
-		return Session{}, err
+		return Session{}, Participant{}, err
 	}
 	if !user.IsActive {
-		return Session{}, ErrInactiveCaller
+		return Session{}, Participant{}, ErrInactiveCaller
 	}
 
-	return item, nil
+	participant := Participant{
+		UserID:      user.UserID,
+		DisplayName: user.DisplayName,
+	}
+	if participant.UserID == "" {
+		participant.UserID = userID
+	}
+	if err := store.SaveParticipant(ctx, item.ID, participant); err != nil {
+		return Session{}, Participant{}, err
+	}
+
+	return item, participant, nil
 }

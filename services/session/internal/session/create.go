@@ -33,8 +33,14 @@ type UserLookup interface {
 type SessionStore interface {
 	SessionSaver
 	JoinCodeStore
+	ParticipantStore
 	GetByID(ctx context.Context, sessionID string) (Session, error)
 	GetByJoinCode(ctx context.Context, code string) (Session, error)
+}
+
+type ParticipantStore interface {
+	SaveParticipant(ctx context.Context, sessionID string, participant Participant) error
+	ListParticipants(ctx context.Context, sessionID string) ([]Participant, error)
 }
 
 type randomJoinCodeSource struct{}
