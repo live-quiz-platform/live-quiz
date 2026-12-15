@@ -140,13 +140,7 @@ func TestProfessorWatchSessionReceivesQuestionOpened(t *testing.T) {
 		t.Fatalf("StartSession: %v", err)
 	}
 
-	event, err := stream.Recv()
-	if err != nil {
-		t.Fatalf("receive question_opened: %v", err)
-	}
-	if event.GetType() != sessionv1.SessionEventType_SESSION_EVENT_TYPE_QUESTION_OPENED {
-		t.Fatalf("expected question_opened, got %s", event.GetType())
-	}
+	event := recvQuestionOpened(t, stream, "professor")
 	if event.GetState() != sessionv1.SessionState_SESSION_STATE_QUESTION_OPEN {
 		t.Fatalf("expected question_open, got %s", event.GetState())
 	}

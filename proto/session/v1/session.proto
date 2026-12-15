@@ -22,6 +22,7 @@ enum SessionEventType {
   SESSION_EVENT_TYPE_QUESTION_OPENED = 4;
   SESSION_EVENT_TYPE_QUESTION_CLOSED = 5;
   SESSION_EVENT_TYPE_SESSION_FINISHED = 6;
+  SESSION_EVENT_TYPE_ANSWER_PROGRESS = 7;
 }
 
 message CreateSessionRequest {
@@ -37,6 +38,24 @@ message CreateSessionResponse {
 message Participant {
   string user_id = 1;
   string display_name = 2;
+  bool connected = 3;
+}
+
+message SetPresenceRequest {
+  string session_id = 1;
+  bool connected = 2;
+}
+
+message SetPresenceResponse {}
+
+message RankingEntry {
+  string display_name = 1;
+  double score = 2;
+}
+
+message AnswerProgress {
+  int32 answered_count = 1;
+  int32 connected_count = 2;
 }
 
 message GetSessionRequest {
@@ -62,6 +81,10 @@ message GetSessionResponse {
   SessionState state = 3;
   repeated Participant participants = 4;
   LiveQuestion question = 5;
+  repeated RankingEntry ranking = 6;
+  int32 remaining_ms = 7;
+  bool already_answered = 8;
+  repeated string option_ids = 9;
 }
 
 message JoinSessionRequest {
@@ -131,6 +154,8 @@ message SessionEvent {
   string join_code = 4;
   repeated Participant participants = 5;
   LiveQuestion question = 6;
+  repeated RankingEntry ranking = 7;
+  AnswerProgress answer_progress = 8;
 }
 
 service SessionService {
@@ -142,5 +167,6 @@ service SessionService {
   rpc SubmitAnswer(SubmitAnswerRequest) returns (SubmitAnswerResponse);
   rpc NextQuestion(NextQuestionRequest) returns (NextQuestionResponse);
   rpc FinishSession(FinishSessionRequest) returns (FinishSessionResponse);
+  rpc SetPresence(SetPresenceRequest) returns (SetPresenceResponse);
   rpc WatchSession(WatchSessionRequest) returns (stream SessionEvent);
 }

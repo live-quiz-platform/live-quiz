@@ -15,6 +15,17 @@ type PublicQuestion struct {
 	DeadlineAt time.Time
 }
 
+func RemainingMs(item Session, now time.Time) int32 {
+	if item.State != StateQuestionOpen || item.DeadlineAt == nil {
+		return 0
+	}
+	remaining := item.DeadlineAt.UTC().Sub(now.UTC()).Milliseconds()
+	if remaining < 0 {
+		return 0
+	}
+	return int32(remaining)
+}
+
 func CurrentPublicQuestion(item Session) *PublicQuestion {
 	if item.State != StateQuestionOpen || item.CurrentQuestionPosition == nil || item.DeadlineAt == nil {
 		return nil

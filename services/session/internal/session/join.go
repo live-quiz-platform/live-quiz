@@ -50,6 +50,9 @@ func JoinSession(
 		}
 		return Session{}, Participant{}, err
 	}
+	if item.State == StateFinished {
+		return Session{}, Participant{}, ErrSessionFinished
+	}
 	if item.State != StateLobby {
 		return Session{}, Participant{}, ErrSessionNotLobby
 	}
@@ -68,6 +71,7 @@ func JoinSession(
 	participant := Participant{
 		UserID:      user.UserID,
 		DisplayName: user.DisplayName,
+		Connected:   true,
 	}
 	if participant.UserID == "" {
 		participant.UserID = userID
@@ -77,4 +81,42 @@ func JoinSession(
 	}
 
 	return item, participant, nil
+}
+
+func SetPresence(
+	ctx context.Context,
+	store SessionStore,
+	userID string,
+	role string,
+	sessionID string,
+	connected bool,
+) (Session, bool, error) {
+	if role != RoleStudent || userID == "" {
+		return Session{}, false, ErrPermissionDenied
+	}
+
+	item, err := store.GetByID(ctx, sessionID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Session{}, false, ErrSessionNotFound
+		}
+		return Session{}, false, err
+	}
+	if item.State == StateFinished {
+		return Session{}, false, ErrSessionFinished
+	}
+
+	joined, err := store.HasParticipant(ctx, item.ID, userID)
+	if err != nil {
+		return Session{}, false, err
+	}
+	if !joined {
+		return Session{}, false, ErrPermissionDenied
+	}
+
+	changed, err := store.SetParticipantConnected(ctx, item.ID, userID, connected)
+	if err != nil {
+		return Session{}, false, err
+	}
+	return item, changed, nil
 }
