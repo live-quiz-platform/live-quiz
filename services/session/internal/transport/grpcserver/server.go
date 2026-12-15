@@ -329,6 +329,33 @@ func (s *Server) OpenLobby(
 	}, nil
 }
 
+func (s *Server) ListScheduledSessions(
+	ctx context.Context,
+	req *sessionv1.ListScheduledSessionsRequest,
+) (*sessionv1.ListScheduledSessionsResponse, error) {
+	userID, role := callerFromContext(ctx)
+	items, err := session.ListScheduledSessions(ctx, s.store, userID, role, req.GetCourseId())
+	if err != nil {
+		return nil, err
+	}
+	out := &sessionv1.ListScheduledSessionsResponse{
+		Sessions: make([]*sessionv1.ScheduledSession, 0, len(items)),
+	}
+	for _, item := range items {
+		entry := &sessionv1.ScheduledSession{
+			SessionId: item.ID,
+			QuizId:    item.SourceQuizID,
+			CourseId:  item.CourseID,
+			Title:     item.Title,
+		}
+		if item.ScheduledAt != nil {
+			entry.ScheduledAt = timestamppb.New(*item.ScheduledAt)
+		}
+		out.Sessions = append(out.Sessions, entry)
+	}
+	return out, nil
+}
+
 func (s *Server) SubmitAnswer(
 	ctx context.Context,
 	req *sessionv1.SubmitAnswerRequest,

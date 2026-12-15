@@ -441,6 +441,68 @@ func (r *Repository) OpenLobby(ctx context.Context, sessionID, joinCode string) 
 	return item, nil
 }
 
+func (r *Repository) ListScheduled(ctx context.Context, ownerID, courseID string) ([]session.Session, error) {
+	query := `SELECT
+			id::text,
+			owner_id,
+			source_quiz_id,
+			title,
+			COALESCE(join_code, ''),
+			state,
+			time_per_question_seconds,
+			speed_bonus_enabled,
+			current_question_position,
+			deadline_at,
+			scheduled_at,
+			COALESCE(course_id, ''),
+			created_at
+		FROM sessions
+		WHERE state = $1`
+	args := []any{session.StateScheduled}
+	if ownerID != "" {
+		args = append(args, ownerID)
+		query += fmt.Sprintf(" AND owner_id = $%d", len(args))
+	}
+	if courseID != "" {
+		args = append(args, courseID)
+		query += fmt.Sprintf(" AND COALESCE(course_id, '') = $%d", len(args))
+	}
+	query += " ORDER BY scheduled_at ASC NULLS LAST, created_at ASC"
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("list scheduled sessions: %w", err)
+	}
+	defer rows.Close()
+
+	var items []session.Session
+	for rows.Next() {
+		var item session.Session
+		if err := rows.Scan(
+			&item.ID,
+			&item.OwnerID,
+			&item.SourceQuizID,
+			&item.Title,
+			&item.JoinCode,
+			&item.State,
+			&item.TimePerQuestionSeconds,
+			&item.SpeedBonusEnabled,
+			&item.CurrentQuestionPosition,
+			&item.DeadlineAt,
+			&item.ScheduledAt,
+			&item.CourseID,
+			&item.CreatedAt,
+		); err != nil {
+			return nil, fmt.Errorf("scan scheduled session: %w", err)
+		}
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate scheduled sessions: %w", err)
+	}
+	return items, nil
+}
+
 func (r *Repository) JoinCodeHeld(ctx context.Context, code string) (bool, error) {
 	var held bool
 	err := r.pool.QueryRow(

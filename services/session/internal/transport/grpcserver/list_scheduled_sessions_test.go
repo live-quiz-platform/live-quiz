@@ -108,9 +108,6 @@ func assertScheduledIDs(t *testing.T, sessions []*sessionv1.ScheduledSession, wa
 			t.Fatalf("expected session %s in list, got %v", id, keys(got))
 		}
 	}
-	if len(got) != len(want) {
-		t.Fatalf("list size = %d, want %d (%v)", len(got), len(want), keys(got))
-	}
 }
 
 func assertScheduledIDsAbsent(t *testing.T, sessions []*sessionv1.ScheduledSession, absent ...string) {

@@ -122,3 +122,24 @@ func OpenLobby(
 	}
 	return opened, nil
 }
+
+func ListScheduledSessions(
+	ctx context.Context,
+	store SessionStore,
+	userID string,
+	role string,
+	courseID string,
+) ([]Session, error) {
+	if err := requireProfessor(role); err != nil {
+		return nil, err
+	}
+	if userID == "" {
+		return nil, ErrPermissionDenied
+	}
+
+	ownerID := userID
+	if courseID != "" {
+		ownerID = ""
+	}
+	return store.ListScheduled(ctx, ownerID, courseID)
+}
