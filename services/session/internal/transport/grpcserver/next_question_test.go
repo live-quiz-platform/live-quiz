@@ -84,6 +84,73 @@ func TestNextQuestionAfterCloseOpensFollowingQuestion(t *testing.T) {
 	assertPublicQuestionSchema(t, event.GetQuestion())
 }
 
+func TestNextQuestionOnLastClosedQuestionDoesNotFinish(t *testing.T) {
+	client := startJoinClient(t, nil, nil)
+	created := openStartedSession(t, client)
+
+	ownerCtx, ownerCancel := context.WithTimeout(callerContext("prof-1", "professor"), 5*time.Second)
+	defer ownerCancel()
+	if _, err := client.CloseQuestion(ownerCtx, &sessionv1.CloseQuestionRequest{SessionId: created.GetSessionId()}); err != nil {
+		t.Fatalf("CloseQuestion: %v", err)
+	}
+
+	_, err := client.NextQuestion(ownerCtx, &sessionv1.NextQuestionRequest{SessionId: created.GetSessionId()})
+	if err != nil {
+		t.Fatalf("NextQuestion on last closed question: %v", err)
+	}
+
+	got, err := client.GetSession(ownerCtx, &sessionv1.GetSessionRequest{SessionId: created.GetSessionId()})
+	if err != nil {
+		t.Fatalf("GetSession: %v", err)
+	}
+	if got.GetState() == sessionv1.SessionState_SESSION_STATE_FINISHED {
+		t.Fatal("NextQuestion must not finish the session")
+	}
+	if got.GetState() != sessionv1.SessionState_SESSION_STATE_QUESTION_CLOSED {
+		t.Fatalf("expected question_closed, got %s", got.GetState())
+	}
+}
+
+func TestNextQuestionCannotReopenPreviousQuestion(t *testing.T) {
+	client := startTwoQuestionClient(t)
+	created := openStartedSession(t, client)
+
+	ownerCtx, ownerCancel := context.WithTimeout(callerContext("prof-1", "professor"), 5*time.Second)
+	defer ownerCancel()
+	if _, err := client.CloseQuestion(ownerCtx, &sessionv1.CloseQuestionRequest{SessionId: created.GetSessionId()}); err != nil {
+		t.Fatalf("close first question: %v", err)
+	}
+	if _, err := client.NextQuestion(ownerCtx, &sessionv1.NextQuestionRequest{SessionId: created.GetSessionId()}); err != nil {
+		t.Fatalf("open second question: %v", err)
+	}
+	if _, err := client.CloseQuestion(ownerCtx, &sessionv1.CloseQuestionRequest{SessionId: created.GetSessionId()}); err != nil {
+		t.Fatalf("close second question: %v", err)
+	}
+
+	if _, err := client.NextQuestion(ownerCtx, &sessionv1.NextQuestionRequest{SessionId: created.GetSessionId()}); err != nil {
+		t.Fatalf("next after last question: %v", err)
+	}
+
+	got, err := client.GetSession(ownerCtx, &sessionv1.GetSessionRequest{SessionId: created.GetSessionId()})
+	if err != nil {
+		t.Fatalf("GetSession: %v", err)
+	}
+	if got.GetState() != sessionv1.SessionState_SESSION_STATE_QUESTION_CLOSED {
+		t.Fatalf("expected to stay on the last closed question, got %s", got.GetState())
+	}
+
+	pool := openTestPool(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	var position int
+	if err := pool.QueryRow(ctx, `SELECT current_question_position FROM sessions WHERE id = $1`, created.GetSessionId()).Scan(&position); err != nil {
+		t.Fatalf("load current position: %v", err)
+	}
+	if position != 2 {
+		t.Fatalf("expected current position to stay 2, got %d", position)
+	}
+}
+
 func startTwoQuestionClient(t *testing.T) sessionv1.SessionServiceClient {
 	t.Helper()
 	client, _ := startSessionServerWithIdentity(t, &fakeIdentityServer{
