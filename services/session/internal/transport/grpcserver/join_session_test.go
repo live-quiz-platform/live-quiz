@@ -6,8 +6,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	identityv1 "github.com/live-quiz-platform/live-quiz/services/session/api/identity/v1"
 	sessionv1 "github.com/live-quiz-platform/live-quiz/services/session/api/session/v1"
+	"github.com/live-quiz-platform/live-quiz/services/session/internal/config"
+	"github.com/live-quiz-platform/live-quiz/services/session/internal/database"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -55,6 +59,40 @@ func startJoinServer(
 	return joinFixture{client: client}
 }
 
+func openTestPool(t *testing.T) *pgxpool.Pool {
+	t.Helper()
+
+	cfg, err := config.Load()
+	if err != nil {
+		t.Skip("PostgreSQL environment variables are not configured")
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	pool, err := database.NewPostgresPool(ctx, cfg.Postgres)
+	if err != nil {
+		t.Fatalf("connect to PostgreSQL: %v", err)
+	}
+	t.Cleanup(pool.Close)
+	return pool
+}
+
+func setSessionState(t *testing.T, pool *pgxpool.Pool, sessionID, state string) {
+	t.Helper()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	tag, err := pool.Exec(ctx, `UPDATE sessions SET state = $1 WHERE id = $2`, state, sessionID)
+	if err != nil {
+		t.Fatalf("set session state %s: %v", state, err)
+	}
+	if tag.RowsAffected() != 1 {
+		t.Fatalf("set session state %s updated %d rows", state, tag.RowsAffected())
+	}
+}
+
 func createLobbySession(t *testing.T, client sessionv1.SessionServiceClient) *sessionv1.CreateSessionResponse {
 	t.Helper()
 
@@ -93,5 +131,43 @@ func TestProfessorJoinSessionIsPermissionDenied(t *testing.T) {
 	_, err := client.JoinSession(ctx, &sessionv1.JoinSessionRequest{Code: created.GetJoinCode()})
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("professor JoinSession code = %v, want PermissionDenied", status.Code(err))
+	}
+}
+
+func TestJoinSessionInvalidCodeIsNotFound(t *testing.T) {
+	client := startJoinClient(t, nil, nil)
+
+	ctx, cancel := context.WithTimeout(callerContext("student-1", "student"), 5*time.Second)
+	defer cancel()
+
+	for _, code := range []string{"", "ABC", "000000", "IIIIII"} {
+		_, err := client.JoinSession(ctx, &sessionv1.JoinSessionRequest{Code: code})
+		if status.Code(err) != codes.NotFound {
+			t.Fatalf("invalid code %q JoinSession code = %v, want NotFound", code, status.Code(err))
+		}
+		if !strings.Contains(strings.ToLower(status.Convert(err).Message()), "join code") {
+			t.Fatalf("invalid code %q message should mention the join code, got %q", code, status.Convert(err).Message())
+		}
+	}
+}
+
+func TestJoinSessionNotLobbyIsFailedPrecondition(t *testing.T) {
+	client := startJoinClient(t, nil, nil)
+	pool := openTestPool(t)
+
+	for _, state := range []string{"question_open", "question_closed", "finished"} {
+		created := createLobbySession(t, client)
+		setSessionState(t, pool, created.GetSessionId(), state)
+
+		ctx, cancel := context.WithTimeout(callerContext("student-1", "student"), 5*time.Second)
+		_, err := client.JoinSession(ctx, &sessionv1.JoinSessionRequest{Code: created.GetJoinCode()})
+		cancel()
+		if status.Code(err) != codes.FailedPrecondition {
+			t.Fatalf("join while %s code = %v, want FailedPrecondition", state, status.Code(err))
+		}
+		message := strings.ToLower(status.Convert(err).Message())
+		if !strings.Contains(message, "lobby") && !strings.Contains(message, state) {
+			t.Fatalf("join while %s message should mention lobby or the state, got %q", state, status.Convert(err).Message())
+		}
 	}
 }
