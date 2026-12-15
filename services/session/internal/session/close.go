@@ -13,6 +13,7 @@ import (
 var (
 	ErrQuestionNotOpen     = status.Error(codes.FailedPrecondition, "question is not open")
 	ErrAnswerAfterDeadline = status.Error(codes.FailedPrecondition, "question deadline has passed")
+	ErrInvalidAnswer       = status.Error(codes.FailedPrecondition, "answer options are invalid")
 )
 
 func CloseQuestion(
@@ -59,12 +60,21 @@ func SubmitAnswer(
 	userID string,
 	role string,
 	sessionID string,
+	optionIDs []string,
 	now time.Time,
 ) error {
 	if role != RoleStudent {
 		return ErrPermissionDenied
 	}
 	if userID == "" {
+		return ErrPermissionDenied
+	}
+
+	joined, err := store.HasParticipant(ctx, sessionID, userID)
+	if err != nil {
+		return err
+	}
+	if !joined {
 		return ErrPermissionDenied
 	}
 
@@ -75,11 +85,66 @@ func SubmitAnswer(
 		}
 		return err
 	}
+	if item.State != StateQuestionOpen {
+		return ErrQuestionNotOpen
+	}
 	if item.DeadlineAt == nil || !now.UTC().Before(item.DeadlineAt.UTC()) {
 		return ErrAnswerAfterDeadline
 	}
 
-	return status.Error(codes.Unimplemented, "submit answer is not implemented")
+	question, ok := currentQuestion(item)
+	if !ok {
+		return ErrQuestionNotOpen
+	}
+	if err := validateAnswerOptions(question, optionIDs); err != nil {
+		return err
+	}
+
+	return store.SaveAnswer(ctx, Answer{
+		SessionID:        item.ID,
+		QuestionPosition: question.Position,
+		UserID:           userID,
+		OptionIDs:        optionIDs,
+		Score:            0,
+	})
+}
+
+func currentQuestion(item Session) (Question, bool) {
+	if item.CurrentQuestionPosition == nil {
+		return Question{}, false
+	}
+	for _, question := range item.Questions {
+		if question.Position == *item.CurrentQuestionPosition {
+			return question, true
+		}
+	}
+	return Question{}, false
+}
+
+func validateAnswerOptions(question Question, optionIDs []string) error {
+	allowed := make(map[string]struct{}, len(question.Options))
+	for _, option := range question.Options {
+		allowed[option.ID] = struct{}{}
+	}
+	for _, optionID := range optionIDs {
+		if _, ok := allowed[optionID]; !ok {
+			return ErrInvalidAnswer
+		}
+	}
+
+	switch question.Type {
+	case "SINGLE_CHOICE", "TRUE_FALSE":
+		if len(optionIDs) != 1 {
+			return ErrInvalidAnswer
+		}
+	case "MULTIPLE_CHOICE":
+		if len(optionIDs) < 1 {
+			return ErrInvalidAnswer
+		}
+	default:
+		return ErrInvalidAnswer
+	}
+	return nil
 }
 
 func CloseDueQuestions(ctx context.Context, store SessionStore, now time.Time) ([]Session, error) {

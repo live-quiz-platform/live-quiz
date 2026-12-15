@@ -263,10 +263,10 @@ func (s *Server) SubmitAnswer(
 	req *sessionv1.SubmitAnswerRequest,
 ) (*sessionv1.SubmitAnswerResponse, error) {
 	userID, role := callerFromContext(ctx)
-	if err := session.SubmitAnswer(ctx, s.store, userID, role, req.GetSessionId(), time.Now().UTC()); err != nil {
+	if err := session.SubmitAnswer(ctx, s.store, userID, role, req.GetSessionId(), req.GetOptionIds(), time.Now().UTC()); err != nil {
 		return nil, err
 	}
-	return &sessionv1.SubmitAnswerResponse{}, nil
+	return &sessionv1.SubmitAnswerResponse{Accepted: true}, nil
 }
 
 func (s *Server) RunDeadlineClock(ctx context.Context) {

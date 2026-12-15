@@ -889,6 +889,7 @@ func (x *SubmitAnswerRequest) GetOptionIds() []string {
 
 type SubmitAnswerResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	Accepted      bool                   `protobuf:"varint,1,opt,name=accepted,proto3" json:"accepted,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -921,6 +922,13 @@ func (x *SubmitAnswerResponse) ProtoReflect() protoreflect.Message {
 // Deprecated: Use SubmitAnswerResponse.ProtoReflect.Descriptor instead.
 func (*SubmitAnswerResponse) Descriptor() ([]byte, []int) {
 	return file_session_v1_session_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *SubmitAnswerResponse) GetAccepted() bool {
+	if x != nil {
+		return x.Accepted
+	}
+	return false
 }
 
 type NextQuestionRequest struct {
@@ -1217,8 +1225,9 @@ const file_session_v1_session_proto_rawDesc = "" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1d\n" +
 	"\n" +
-	"option_ids\x18\x02 \x03(\tR\toptionIds\"\x16\n" +
-	"\x14SubmitAnswerResponse\"4\n" +
+	"option_ids\x18\x02 \x03(\tR\toptionIds\"2\n" +
+	"\x14SubmitAnswerResponse\x12\x1a\n" +
+	"\baccepted\x18\x01 \x01(\bR\baccepted\"4\n" +
 	"\x13NextQuestionRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\"\xa1\x01\n" +

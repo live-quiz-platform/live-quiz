@@ -385,6 +385,23 @@ func (r *Repository) JoinCodeHeld(ctx context.Context, code string) (bool, error
 	return held, nil
 }
 
+func (r *Repository) SaveAnswer(ctx context.Context, answer session.Answer) error {
+	_, err := r.pool.Exec(
+		ctx,
+		`INSERT INTO session_answers (session_id, question_position, user_id, option_ids, score)
+		 VALUES ($1, $2, $3, $4, $5)`,
+		answer.SessionID,
+		answer.QuestionPosition,
+		answer.UserID,
+		answer.OptionIDs,
+		answer.Score,
+	)
+	if err != nil {
+		return fmt.Errorf("save answer: %w", err)
+	}
+	return nil
+}
+
 func (r *Repository) loadOptions(ctx context.Context, questionID string) ([]session.Option, error) {
 	rows, err := r.pool.Query(
 		ctx,

@@ -33,6 +33,14 @@ type Question struct {
 	Options          []Option
 }
 
+type Answer struct {
+	SessionID        string
+	QuestionPosition int
+	UserID           string
+	OptionIDs        []string
+	Score            float64
+}
+
 type Option struct {
 	ID             string
 	SourceOptionID string
