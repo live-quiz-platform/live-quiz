@@ -98,6 +98,16 @@ message SubmitAnswerRequest {
 
 message SubmitAnswerResponse {}
 
+message NextQuestionRequest {
+  string session_id = 1;
+}
+
+message NextQuestionResponse {
+  string session_id = 1;
+  SessionState state = 2;
+  int32 current_question_position = 3;
+}
+
 message WatchSessionRequest {
   string session_id = 1;
 }
@@ -118,5 +128,6 @@ service SessionService {
   rpc StartSession(StartSessionRequest) returns (StartSessionResponse);
   rpc CloseQuestion(CloseQuestionRequest) returns (CloseQuestionResponse);
   rpc SubmitAnswer(SubmitAnswerRequest) returns (SubmitAnswerResponse);
+  rpc NextQuestion(NextQuestionRequest) returns (NextQuestionResponse);
   rpc WatchSession(WatchSessionRequest) returns (stream SessionEvent);
 }

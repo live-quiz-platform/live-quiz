@@ -226,6 +226,38 @@ func (s *Server) CloseQuestion(
 	}, nil
 }
 
+func (s *Server) NextQuestion(
+	ctx context.Context,
+	req *sessionv1.NextQuestionRequest,
+) (*sessionv1.NextQuestionResponse, error) {
+	userID, role := callerFromContext(ctx)
+	item, err := session.NextQuestion(ctx, s.store, userID, role, req.GetSessionId(), time.Now().UTC())
+	if err != nil {
+		return nil, err
+	}
+
+	if item.State == session.StateQuestionOpen {
+		s.PublishSessionEvent(session.Event{
+			SessionID: item.ID,
+			Type:      session.EventQuestionOpened,
+			State:     item.State,
+			JoinCode:  item.JoinCode,
+			Question:  session.CurrentPublicQuestion(item),
+		})
+	}
+
+	position := int32(0)
+	if item.CurrentQuestionPosition != nil {
+		position = int32(*item.CurrentQuestionPosition)
+	}
+
+	return &sessionv1.NextQuestionResponse{
+		SessionId:               item.ID,
+		State:                   sessionState(item.State),
+		CurrentQuestionPosition: position,
+	}, nil
+}
+
 func (s *Server) SubmitAnswer(
 	ctx context.Context,
 	req *sessionv1.SubmitAnswerRequest,

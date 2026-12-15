@@ -420,6 +420,63 @@ func (r *Repository) loadOptions(ctx context.Context, questionID string) ([]sess
 	return options, nil
 }
 
+func (r *Repository) OpenNextQuestion(
+	ctx context.Context,
+	sessionID string,
+	currentPosition int,
+	nextPosition int,
+	deadline time.Time,
+) (session.Session, error) {
+	var item session.Session
+	err := r.pool.QueryRow(
+		ctx,
+		`UPDATE sessions
+		 SET state = $2,
+		     current_question_position = $3,
+		     deadline_at = $4
+		 WHERE id = $1
+		   AND state = $5
+		   AND current_question_position = $6
+		 RETURNING
+		   id::text,
+		   owner_id,
+		   source_quiz_id,
+		   title,
+		   join_code,
+		   state,
+		   time_per_question_seconds,
+		   speed_bonus_enabled,
+		   current_question_position,
+		   deadline_at,
+		   created_at`,
+		sessionID,
+		session.StateQuestionOpen,
+		nextPosition,
+		deadline,
+		session.StateQuestionClosed,
+		currentPosition,
+	).Scan(
+		&item.ID,
+		&item.OwnerID,
+		&item.SourceQuizID,
+		&item.Title,
+		&item.JoinCode,
+		&item.State,
+		&item.TimePerQuestionSeconds,
+		&item.SpeedBonusEnabled,
+		&item.CurrentQuestionPosition,
+		&item.DeadlineAt,
+		&item.CreatedAt,
+	)
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return session.Session{}, err
+		}
+		return session.Session{}, fmt.Errorf("open next question: %w", err)
+	}
+	return item, nil
+}
+
 func (r *Repository) CloseCurrentQuestion(ctx context.Context, sessionID string) (session.Session, error) {
 	return r.closeQuestion(ctx, sessionID, nil)
 }
