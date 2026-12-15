@@ -19,6 +19,7 @@ import (
 func studentUser(userID string, active bool) *identityv1.GetUserResponse {
 	return &identityv1.GetUserResponse{
 		UserId:      userID,
+		Email:       userID + "@example.com",
 		DisplayName: "Student Test",
 		Role:        "student",
 		IsActive:    active,
