@@ -14,6 +14,7 @@ var (
 	ErrQuestionNotOpen     = status.Error(codes.FailedPrecondition, "question is not open")
 	ErrAnswerAfterDeadline = status.Error(codes.FailedPrecondition, "question deadline has passed")
 	ErrInvalidAnswer       = status.Error(codes.FailedPrecondition, "answer options are invalid")
+	ErrInvalidConfidence   = status.Error(codes.InvalidArgument, "confidence must be SIGUR, NESIGUR, or GHICESC")
 	ErrAlreadyAnswered     = status.Error(codes.FailedPrecondition, "answer already submitted")
 )
 
@@ -62,6 +63,7 @@ func SubmitAnswer(
 	role string,
 	sessionID string,
 	optionIDs []string,
+	confidence string,
 	now time.Time,
 ) error {
 	if role != RoleStudent {
@@ -97,6 +99,10 @@ func SubmitAnswer(
 	if !ok {
 		return ErrQuestionNotOpen
 	}
+	normalizedConfidence, err := NormalizeConfidence(confidence)
+	if err != nil {
+		return err
+	}
 	if err := validateAnswerOptions(question, optionIDs); err != nil {
 		return err
 	}
@@ -107,6 +113,7 @@ func SubmitAnswer(
 		UserID:           userID,
 		OptionIDs:        optionIDs,
 		Score:            scoreAnswer(question, optionIDs),
+		Confidence:       normalizedConfidence,
 	})
 }
 

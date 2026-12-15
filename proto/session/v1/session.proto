@@ -92,9 +92,17 @@ message CloseQuestionResponse {
   SessionState state = 2;
 }
 
+enum ConfidenceLevel {
+  CONFIDENCE_LEVEL_UNSPECIFIED = 0;
+  CONFIDENCE_LEVEL_SIGUR = 1;
+  CONFIDENCE_LEVEL_NESIGUR = 2;
+  CONFIDENCE_LEVEL_GHICESC = 3;
+}
+
 message SubmitAnswerRequest {
   string session_id = 1;
   repeated string option_ids = 2;
+  ConfidenceLevel confidence = 3;
 }
 
 message SubmitAnswerResponse {

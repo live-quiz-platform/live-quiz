@@ -288,7 +288,20 @@ func (s *Server) SubmitAnswer(
 	req *sessionv1.SubmitAnswerRequest,
 ) (*sessionv1.SubmitAnswerResponse, error) {
 	userID, role := callerFromContext(ctx)
-	if err := session.SubmitAnswer(ctx, s.store, userID, role, req.GetSessionId(), req.GetOptionIds(), time.Now().UTC()); err != nil {
+	confidence := ""
+	switch req.GetConfidence() {
+	case sessionv1.ConfidenceLevel_CONFIDENCE_LEVEL_SIGUR:
+		confidence = "SIGUR"
+	case sessionv1.ConfidenceLevel_CONFIDENCE_LEVEL_NESIGUR:
+		confidence = "NESIGUR"
+	case sessionv1.ConfidenceLevel_CONFIDENCE_LEVEL_GHICESC:
+		confidence = "GHICESC"
+	case sessionv1.ConfidenceLevel_CONFIDENCE_LEVEL_UNSPECIFIED:
+		confidence = ""
+	default:
+		confidence = "INVALID"
+	}
+	if err := session.SubmitAnswer(ctx, s.store, userID, role, req.GetSessionId(), req.GetOptionIds(), confidence, time.Now().UTC()); err != nil {
 		return nil, err
 	}
 	return &sessionv1.SubmitAnswerResponse{Accepted: true}, nil

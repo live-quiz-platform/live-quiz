@@ -388,13 +388,14 @@ func (r *Repository) JoinCodeHeld(ctx context.Context, code string) (bool, error
 func (r *Repository) SaveAnswer(ctx context.Context, answer session.Answer) error {
 	_, err := r.pool.Exec(
 		ctx,
-		`INSERT INTO session_answers (session_id, question_position, user_id, option_ids, score)
-		 VALUES ($1, $2, $3, $4, $5)`,
+		`INSERT INTO session_answers (session_id, question_position, user_id, option_ids, score, confidence)
+		 VALUES ($1, $2, $3, $4, $5, $6)`,
 		answer.SessionID,
 		answer.QuestionPosition,
 		answer.UserID,
 		answer.OptionIDs,
 		answer.Score,
+		answer.Confidence,
 	)
 	if err != nil {
 		var pgErr *pgconn.PgError

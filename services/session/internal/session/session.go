@@ -1,6 +1,9 @@
 package session
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 const (
 	StateLobby          = "lobby"
@@ -39,6 +42,26 @@ type Answer struct {
 	UserID           string
 	OptionIDs        []string
 	Score            float64
+	Confidence       string
+}
+
+const (
+	ConfidenceSigur   = "SIGUR"
+	ConfidenceNesigur = "NESIGUR"
+	ConfidenceGhicesc = "GHICESC"
+)
+
+func NormalizeConfidence(confidence string) (string, error) {
+	confidence = strings.ToUpper(strings.TrimSpace(confidence))
+	if confidence == "" || confidence == "UNSPECIFIED" {
+		return ConfidenceNesigur, nil
+	}
+	switch confidence {
+	case ConfidenceSigur, ConfidenceNesigur, ConfidenceGhicesc:
+		return confidence, nil
+	default:
+		return "", ErrInvalidConfidence
+	}
 }
 
 type Option struct {
