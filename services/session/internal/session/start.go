@@ -52,11 +52,15 @@ func StartSession(
 	}
 
 	deadline := time.Now().UTC().Add(time.Duration(item.TimePerQuestionSeconds) * time.Second)
-	opened, err := store.OpenFirstQuestion(ctx, item.ID, deadline)
-	if err != nil {
+	if _, err := store.OpenFirstQuestion(ctx, item.ID, deadline); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Session{}, ErrStartNotLobby
 		}
+		return Session{}, err
+	}
+
+	opened, err := store.GetByID(ctx, item.ID)
+	if err != nil {
 		return Session{}, err
 	}
 	return opened, nil

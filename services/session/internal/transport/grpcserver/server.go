@@ -10,6 +10,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type Server struct {
@@ -83,6 +84,7 @@ func (s *Server) WatchSession(
 		State:        item.State,
 		JoinCode:     item.JoinCode,
 		Participants: participants,
+		Question:     session.CurrentPublicQuestion(item),
 	})); err != nil {
 		return err
 	}
@@ -129,6 +131,29 @@ func sessionEvent(event session.Event) *sessionv1.SessionEvent {
 		State:        sessionState(event.State),
 		JoinCode:     event.JoinCode,
 		Participants: sessionParticipants(event.Participants),
+		Question:     liveQuestion(event.Question),
+	}
+}
+
+func liveQuestion(question *session.PublicQuestion) *sessionv1.LiveQuestion {
+	if question == nil {
+		return nil
+	}
+
+	options := make([]*sessionv1.LiveOption, 0, len(question.Options))
+	for _, option := range question.Options {
+		options = append(options, &sessionv1.LiveOption{
+			Id:   option.ID,
+			Text: option.Text,
+		})
+	}
+
+	return &sessionv1.LiveQuestion{
+		Position:   int32(question.Position),
+		Text:       question.Text,
+		Type:       question.Type,
+		Options:    options,
+		DeadlineAt: timestamppb.New(question.DeadlineAt),
 	}
 }
 
@@ -190,6 +215,7 @@ func (s *Server) StartSession(
 		Type:      session.EventQuestionOpened,
 		State:     item.State,
 		JoinCode:  item.JoinCode,
+		Question:  session.CurrentPublicQuestion(item),
 	})
 
 	position := int32(0)
@@ -248,6 +274,7 @@ func (s *Server) GetSession(
 		JoinCode:     item.JoinCode,
 		State:        sessionState(item.State),
 		Participants: sessionParticipants(participants),
+		Question:     liveQuestion(session.CurrentPublicQuestion(item)),
 	}, nil
 }
 

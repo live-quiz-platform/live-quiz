@@ -15,6 +15,7 @@ type Event struct {
 	State        string
 	JoinCode     string
 	Participants []Participant
+	Question     *PublicQuestion
 }
 
 type Participant struct {
