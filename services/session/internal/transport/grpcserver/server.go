@@ -124,6 +124,7 @@ func sessionParticipants(participants []session.Participant) []*sessionv1.Partic
 		mapped = append(mapped, &sessionv1.Participant{
 			UserId:      participant.UserID,
 			DisplayName: participant.DisplayName,
+			Connected:   participant.Connected,
 		})
 	}
 	return mapped
@@ -457,6 +458,30 @@ func (s *Server) JoinSession(
 		SessionId: item.ID,
 		State:     sessionState(item.State),
 	}, nil
+}
+
+func (s *Server) SetPresence(
+	ctx context.Context,
+	req *sessionv1.SetPresenceRequest,
+) (*sessionv1.SetPresenceResponse, error) {
+	userID, role := callerFromContext(ctx)
+	item, changed, err := session.SetPresence(
+		ctx,
+		s.store,
+		userID,
+		role,
+		req.GetSessionId(),
+		req.GetConnected(),
+	)
+	if err != nil {
+		return nil, err
+	}
+	if changed {
+		if err := s.publishAnswerProgress(ctx, item); err != nil {
+			return nil, err
+		}
+	}
+	return &sessionv1.SetPresenceResponse{}, nil
 }
 
 func (s *Server) GetSession(

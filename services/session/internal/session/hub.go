@@ -27,6 +27,7 @@ type Event struct {
 type Participant struct {
 	UserID      string
 	DisplayName string
+	Connected   bool
 }
 
 type RankingEntry struct {
