@@ -4,8 +4,11 @@ import pytest
 
 from course_service.courses.application.ports import IdentityUser
 from course_service.courses.domain.course import Course
+from course_service.courses.domain.enrollment import Enrollment
 from course_service.courses.domain.group import Group
-from course_service.courses.infrastructure.postgres_repository import DuplicateEnrollmentCodeError
+from course_service.courses.infrastructure.postgres_repository import (
+    DuplicateEnrollmentCodeError,
+)
 from course_service.shared.errors import already_exists, not_found, unavailable
 
 
@@ -31,6 +34,12 @@ class InMemoryCourseRepository:
         target = name.lower()
         for course in self.items.values():
             if course.name.lower() == target:
+                return replace(course)
+        return None
+
+    def get_by_enrollment_code(self, enrollment_code: str) -> Course | None:
+        for course in self.items.values():
+            if course.enrollment_code == enrollment_code:
                 return replace(course)
         return None
 
@@ -81,6 +90,18 @@ class InMemoryGroupRepository:
         return filtered[skip : skip + limit], len(filtered)
 
 
+class InMemoryEnrollmentRepository:
+    def __init__(self) -> None:
+        self.items: dict[tuple[str, str], Enrollment] = {}
+
+    def add(self, enrollment: Enrollment) -> Enrollment:
+        key = (enrollment.course_id, enrollment.student_id)
+        if key in self.items:
+            raise already_exists("studentul este deja inscris la acest curs")
+        self.items[key] = enrollment
+        return enrollment
+
+
 class FakeIdentityClient:
     def __init__(self) -> None:
         self.users: dict[str, IdentityUser] = {}
@@ -118,6 +139,11 @@ def course_repo() -> InMemoryCourseRepository:
 @pytest.fixture
 def group_repo(course_repo: InMemoryCourseRepository) -> InMemoryGroupRepository:
     return InMemoryGroupRepository(course_repo)
+
+
+@pytest.fixture
+def enrollment_repo() -> InMemoryEnrollmentRepository:
+    return InMemoryEnrollmentRepository()
 
 
 @pytest.fixture

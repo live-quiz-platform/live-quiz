@@ -4,6 +4,7 @@ from psycopg import errors as pg_errors
 from psycopg_pool import ConnectionPool
 
 from course_service.courses.domain.course import Course
+from course_service.courses.domain.enrollment import Enrollment
 from course_service.courses.domain.group import Group
 from course_service.shared.errors import already_exists, not_found
 
@@ -30,6 +31,14 @@ def _row_to_group(row: tuple[Any, ...]) -> Group:
         name=row[2],
         created_at=row[3],
         updated_at=row[4],
+    )
+
+
+def _row_to_enrollment(row: tuple[Any, ...]) -> Enrollment:
+    return Enrollment(
+        course_id=str(row[0]),
+        student_id=str(row[1]),
+        enrolled_at=row[2],
     )
 
 
@@ -120,6 +129,24 @@ class PostgresCourseRepository:
         """
         with self._pool.connection() as conn, conn.cursor() as cur:
             cur.execute(query, (name,))
+            row = cur.fetchone()
+
+        return _row_to_course(row) if row is not None else None
+
+    def get_by_enrollment_code(self, enrollment_code: str) -> Course | None:
+        query = """
+            SELECT
+                id::text,
+                name,
+                enrollment_code,
+                professor_id::text,
+                created_at,
+                updated_at
+            FROM courses
+            WHERE enrollment_code = %s
+        """
+        with self._pool.connection() as conn, conn.cursor() as cur:
+            cur.execute(query, (enrollment_code,))
             row = cur.fetchone()
 
         return _row_to_course(row) if row is not None else None
@@ -271,3 +298,30 @@ class PostgresGroupRepository:
             return [], 0
 
         return [_row_to_group(row) for row in rows], total
+
+
+class PostgresEnrollmentRepository:
+    def __init__(self, pool: ConnectionPool) -> None:
+        self._pool = pool
+
+    def add(self, enrollment: Enrollment) -> Enrollment:
+        query = """
+            INSERT INTO enrollments (course_id, student_id, enrolled_at)
+            VALUES (%s, %s, %s)
+            RETURNING course_id::text, student_id::text, enrolled_at
+        """
+        try:
+            with self._pool.connection() as conn, conn.cursor() as cur:
+                cur.execute(
+                    query,
+                    (enrollment.course_id, enrollment.student_id, enrollment.enrolled_at),
+                )
+                row = cur.fetchone()
+                conn.commit()
+        except pg_errors.ForeignKeyViolation as exc:
+            raise not_found("cursul nu exista") from exc
+        except pg_errors.UniqueViolation as exc:
+            raise already_exists("studentul este deja inscris la acest curs") from exc
+
+        assert row is not None
+        return _row_to_enrollment(row)

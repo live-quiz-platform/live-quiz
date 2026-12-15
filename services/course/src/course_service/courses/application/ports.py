@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from course_service.courses.domain.course import Course
+from course_service.courses.domain.enrollment import Enrollment
 from course_service.courses.domain.group import Group
 
 
@@ -25,9 +26,15 @@ class CourseRepository(Protocol):
 
     def get_by_name(self, name: str) -> Course | None: ...
 
+    def get_by_enrollment_code(self, enrollment_code: str) -> Course | None: ...
+
     def list(
         self, skip: int, limit: int, professor_id: str | None = None
     ) -> tuple[list[Course], int]: ...
+
+
+class EnrollmentRepository(Protocol):
+    def add(self, enrollment: Enrollment) -> Enrollment: ...
 
 
 class GroupRepository(Protocol):

@@ -1,13 +1,17 @@
+import uuid
+
 import grpc
 
 from course_service.courses.application.course_service import CourseService
+from course_service.courses.application.enrollment_service import EnrollmentService
 from course_service.courses.application.group_service import GroupService
-from course_service.courses.domain.course import Course
+from course_service.courses.domain.course import Course, is_valid_uuid
+from course_service.courses.domain.enrollment import Enrollment
 from course_service.courses.domain.group import Group
 from course_service.generated.course.v1 import course_pb2 as pb
 from course_service.generated.course.v1 import course_pb2_grpc as pb_grpc
-from course_service.shared.auth import PROFESSOR_ROLE, identity_from
-from course_service.shared.errors import permission_denied
+from course_service.shared.auth import PROFESSOR_ROLE, STUDENT_ROLE, identity_from
+from course_service.shared.errors import ValidationError, permission_denied
 from course_service.shared.grpc_errors import translate_errors
 
 
@@ -32,10 +36,24 @@ def group_to_pb(group: Group) -> pb.Group:
     )
 
 
+def enrollment_to_pb(enrollment: Enrollment) -> pb.Enrollment:
+    return pb.Enrollment(
+        course_id=enrollment.course_id,
+        student_id=enrollment.student_id,
+        enrolled_at=enrollment.enrolled_at.isoformat(),
+    )
+
+
 class CourseServicer(pb_grpc.CourseServiceServicer):
-    def __init__(self, course_service: CourseService, group_service: GroupService) -> None:
+    def __init__(
+        self,
+        course_service: CourseService,
+        group_service: GroupService,
+        enrollment_service: EnrollmentService,
+    ) -> None:
         self._courses = course_service
         self._groups = group_service
+        self._enrollments = enrollment_service
 
     @translate_errors
     def CreateCourse(self, request, context: grpc.ServicerContext):
@@ -96,3 +114,26 @@ class CourseServicer(pb_grpc.CourseServiceServicer):
             groups=[group_to_pb(g) for g in groups],
             total=total,
         )
+
+    @translate_errors
+    def EnrollCourse(self, request, context: grpc.ServicerContext):
+        caller = identity_from(context)
+        if caller.role != STUDENT_ROLE:
+            raise permission_denied("acces permis doar studentilor")
+
+        student_id = request.student_id.strip()
+        if not student_id:
+            raise ValidationError(["student_id: este obligatoriu"])
+        if not is_valid_uuid(student_id):
+            raise ValidationError(["student_id: trebuie sa fie un UUID valid"])
+        caller_id = caller.user_id.strip()
+        if not is_valid_uuid(caller_id) or str(uuid.UUID(student_id)) != str(
+            uuid.UUID(caller_id)
+        ):
+            raise permission_denied("student_id trebuie sa corespunda utilizatorului autentificat")
+
+        enrollment = self._enrollments.enroll(
+            student_id=student_id,
+            enrollment_code=request.enrollment_code,
+        )
+        return pb.EnrollCourseResponse(enrollment=enrollment_to_pb(enrollment))

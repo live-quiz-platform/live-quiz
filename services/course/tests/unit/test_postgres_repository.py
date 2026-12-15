@@ -5,10 +5,12 @@ import pytest
 from psycopg import errors as pg_errors
 
 from course_service.courses.domain.course import Course
+from course_service.courses.domain.enrollment import Enrollment
 from course_service.courses.domain.group import Group
 from course_service.courses.infrastructure.postgres_repository import (
     DuplicateEnrollmentCodeError,
     PostgresCourseRepository,
+    PostgresEnrollmentRepository,
     PostgresGroupRepository,
 )
 from course_service.shared.errors import DomainError, ErrorCode
@@ -137,6 +139,37 @@ def test_postgres_course_repository_list_cu_si_fara_filtru() -> None:
     assert total == 1
     assert len(items) == 1
     assert items[0].professor_id == PROF_ID
+
+
+def test_postgres_enrollment_repository_persista_si_mapeaza_duplicat() -> None:
+    enrollment = Enrollment.create(COURSE_ID, PROF_ID)
+
+    def ok_handler(query: str, params: tuple):
+        assert "INSERT INTO enrollments" in query
+        assert params == (
+            enrollment.course_id,
+            enrollment.student_id,
+            enrollment.enrolled_at,
+        )
+        return (
+            enrollment.course_id,
+            enrollment.student_id,
+            enrollment.enrolled_at,
+        ), []
+
+    pool = FakePool(ok_handler)
+    repo = PostgresEnrollmentRepository(pool)  # type: ignore[arg-type]
+    saved = repo.add(enrollment)
+    assert saved == enrollment
+    assert pool.last_conn is not None and pool.last_conn.committed
+
+    def unique_violation(query: str, params: tuple):
+        raise _make_pg_error(pg_errors.UniqueViolation, "enrollments_pkey")
+
+    repo_duplicate = PostgresEnrollmentRepository(FakePool(unique_violation))  # type: ignore[arg-type]
+    with pytest.raises(DomainError) as exc:
+        repo_duplicate.add(enrollment)
+    assert exc.value.code == ErrorCode.ALREADY_EXISTS
 
 
 def test_postgres_group_repository_add_list_si_erori() -> None:
