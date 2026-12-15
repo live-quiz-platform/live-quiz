@@ -37,13 +37,25 @@ const bufSize = 1024 * 1024
 
 type fakeIdentityServer struct {
 	identityv1.UnimplementedIdentityServiceServer
-	user *identityv1.GetUserResponse
+	user  *identityv1.GetUserResponse
+	users map[string]*identityv1.GetUserResponse
+	err   error
 }
 
 func (s *fakeIdentityServer) GetUser(
 	_ context.Context,
 	req *identityv1.GetUserRequest,
 ) (*identityv1.GetUserResponse, error) {
+	if s.err != nil {
+		return nil, s.err
+	}
+	if s.users != nil {
+		user, ok := s.users[req.GetUserId()]
+		if !ok {
+			return nil, errUserNotFound()
+		}
+		return user, nil
+	}
 	if s.user == nil || s.user.GetUserId() != req.GetUserId() {
 		return nil, errUserNotFound()
 	}
@@ -114,6 +126,15 @@ func startSessionServer(
 	quiz *quizv1.Quiz,
 ) (sessionv1.SessionServiceClient, *Server) {
 	t.Helper()
+	return startSessionServerWithIdentity(t, &fakeIdentityServer{user: user}, quiz)
+}
+
+func startSessionServerWithIdentity(
+	t *testing.T,
+	identityServer *fakeIdentityServer,
+	quiz *quizv1.Quiz,
+) (sessionv1.SessionServiceClient, *Server) {
+	t.Helper()
 
 	cfg, err := config.Load()
 	if err != nil {
@@ -130,7 +151,7 @@ func startSessionServer(
 	t.Cleanup(pool.Close)
 
 	identityConn := dialBufconn(t, func(server *grpc.Server) {
-		identityv1.RegisterIdentityServiceServer(server, &fakeIdentityServer{user: user})
+		identityv1.RegisterIdentityServiceServer(server, identityServer)
 	})
 	quizConn := dialBufconn(t, func(server *grpc.Server) {
 		quizv1.RegisterQuizServiceServer(server, &fakeQuizServer{quiz: quiz})
