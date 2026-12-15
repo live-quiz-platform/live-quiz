@@ -100,6 +100,55 @@ func assertNoScoreFields(t *testing.T, descriptor protoreflect.MessageDescriptor
 	}
 }
 
+func TestSubmitAnswerConfidenceDefaultsToNesigurAndAcceptsKnownValues(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		confidence sessionv1.ConfidenceLevel
+		want       string
+	}{
+		{name: "unspecified defaults", confidence: sessionv1.ConfidenceLevel_CONFIDENCE_LEVEL_UNSPECIFIED, want: "NESIGUR"},
+		{name: "sure", confidence: sessionv1.ConfidenceLevel_CONFIDENCE_LEVEL_SIGUR, want: "SIGUR"},
+		{name: "unsure", confidence: sessionv1.ConfidenceLevel_CONFIDENCE_LEVEL_NESIGUR, want: "NESIGUR"},
+		{name: "guessing", confidence: sessionv1.ConfidenceLevel_CONFIDENCE_LEVEL_GHICESC, want: "GHICESC"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client := startJoinClient(t, nil, nil)
+			created := openStartedSession(t, client)
+			optionID := currentOptionIDs(t, client, created.GetSessionId())[0]
+
+			ctx, cancel := context.WithTimeout(callerContext("student-1", "student"), 5*time.Second)
+			defer cancel()
+			_, err := client.SubmitAnswer(ctx, &sessionv1.SubmitAnswerRequest{
+				SessionId:  created.GetSessionId(),
+				OptionIds:  []string{optionID},
+				Confidence: tc.confidence,
+			})
+			if err != nil {
+				t.Fatalf("SubmitAnswer: %v", err)
+			}
+			assertSavedConfidence(t, created.GetSessionId(), "student-1", tc.want)
+		})
+	}
+}
+
+func TestSubmitAnswerUnknownConfidenceIsInvalid(t *testing.T) {
+	client := startJoinClient(t, nil, nil)
+	created := openStartedSession(t, client)
+	optionID := currentOptionIDs(t, client, created.GetSessionId())[0]
+
+	ctx, cancel := context.WithTimeout(callerContext("student-1", "student"), 5*time.Second)
+	defer cancel()
+	_, err := client.SubmitAnswer(ctx, &sessionv1.SubmitAnswerRequest{
+		SessionId:  created.GetSessionId(),
+		OptionIds:  []string{optionID},
+		Confidence: sessionv1.ConfidenceLevel(99),
+	})
+	if status.Code(err) != codes.InvalidArgument {
+		t.Fatalf("unknown confidence code = %v, want InvalidArgument", status.Code(err))
+	}
+	assertNoSavedAnswer(t, created.GetSessionId(), "student-1")
+}
+
 func assertSavedAnswer(t *testing.T, sessionID, userID, optionID string) {
 	t.Helper()
 
@@ -122,6 +171,28 @@ func assertSavedAnswer(t *testing.T, sessionID, userID, optionID string) {
 	}
 	if count != 1 {
 		t.Fatalf("expected one saved answer, got %d", count)
+	}
+}
+
+func assertSavedConfidence(t *testing.T, sessionID, userID, want string) {
+	t.Helper()
+
+	pool := openTestPool(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	var confidence string
+	err := pool.QueryRow(
+		ctx,
+		`SELECT confidence FROM session_answers WHERE session_id = $1 AND user_id = $2`,
+		sessionID,
+		userID,
+	).Scan(&confidence)
+	if err != nil {
+		t.Fatalf("load saved confidence: %v", err)
+	}
+	if confidence != want {
+		t.Fatalf("saved confidence = %q, want %q", confidence, want)
 	}
 }
 

@@ -91,7 +91,7 @@ func TestQuestionClosedHasNoCorrectFlagsOrChoices(t *testing.T) {
 	}
 	assertClosedEventHasNoAnswers(t, event)
 	assertFieldsOnly(t, (&sessionv1.CloseQuestionRequest{}).ProtoReflect().Descriptor(), "session_id")
-	assertFieldsOnly(t, (&sessionv1.SubmitAnswerRequest{}).ProtoReflect().Descriptor(), "session_id", "option_ids")
+	assertFieldsOnly(t, (&sessionv1.SubmitAnswerRequest{}).ProtoReflect().Descriptor(), "session_id", "option_ids", "confidence")
 }
 
 func recvQuestionClosed(t *testing.T, stream sessionv1.SessionService_WatchSessionClient) *sessionv1.SessionEvent {
