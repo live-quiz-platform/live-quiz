@@ -50,6 +50,9 @@ func JoinSession(
 		}
 		return Session{}, Participant{}, err
 	}
+	if item.State == StateFinished {
+		return Session{}, Participant{}, ErrSessionFinished
+	}
 	if item.State != StateLobby {
 		return Session{}, Participant{}, ErrSessionNotLobby
 	}

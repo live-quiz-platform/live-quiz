@@ -25,6 +25,7 @@ var (
 	ErrSessionNotFound    = status.Error(codes.NotFound, "session not found")
 	ErrEmptyQuiz          = status.Error(codes.FailedPrecondition, "quiz has no questions")
 	ErrInactiveCaller     = status.Error(codes.FailedPrecondition, "caller is inactive")
+	ErrSessionFinished    = status.Error(codes.FailedPrecondition, "session is finished")
 )
 
 type UserLookup interface {

@@ -71,12 +71,17 @@ func (s *Server) WatchSession(
 		return err
 	}
 
-	events, unsubscribe := s.hub.Subscribe(item.ID)
-	defer unsubscribe()
-
 	participants, err := s.store.ListParticipants(stream.Context(), item.ID)
 	if err != nil {
 		return err
+	}
+
+	var ranking []session.RankingEntry
+	if item.State == session.StateFinished {
+		ranking, err = s.store.ListRanking(stream.Context(), item.ID)
+		if err != nil {
+			return err
+		}
 	}
 
 	if err := stream.Send(sessionEvent(session.Event{
@@ -86,9 +91,17 @@ func (s *Server) WatchSession(
 		JoinCode:     item.JoinCode,
 		Participants: participants,
 		Question:     session.CurrentPublicQuestion(item),
+		Ranking:      ranking,
 	})); err != nil {
 		return err
 	}
+
+	if item.State == session.StateFinished {
+		return nil
+	}
+
+	events, unsubscribe := s.hub.Subscribe(item.ID)
+	defer unsubscribe()
 
 	for {
 		select {
