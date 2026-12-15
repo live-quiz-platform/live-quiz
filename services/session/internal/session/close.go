@@ -14,6 +14,7 @@ var (
 	ErrQuestionNotOpen     = status.Error(codes.FailedPrecondition, "question is not open")
 	ErrAnswerAfterDeadline = status.Error(codes.FailedPrecondition, "question deadline has passed")
 	ErrInvalidAnswer       = status.Error(codes.FailedPrecondition, "answer options are invalid")
+	ErrAlreadyAnswered     = status.Error(codes.FailedPrecondition, "answer already submitted")
 )
 
 func CloseQuestion(
@@ -105,7 +106,7 @@ func SubmitAnswer(
 		QuestionPosition: question.Position,
 		UserID:           userID,
 		OptionIDs:        optionIDs,
-		Score:            0,
+		Score:            scoreAnswer(question, optionIDs),
 	})
 }
 
