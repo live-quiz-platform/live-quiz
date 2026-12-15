@@ -20,6 +20,7 @@ enum SessionEventType {
   SESSION_EVENT_TYPE_STATE_CHANGED = 2;
   SESSION_EVENT_TYPE_PARTICIPANT_JOINED = 3;
   SESSION_EVENT_TYPE_QUESTION_OPENED = 4;
+  SESSION_EVENT_TYPE_QUESTION_CLOSED = 5;
 }
 
 message CreateSessionRequest {
@@ -81,6 +82,22 @@ message StartSessionResponse {
   int32 current_question_position = 3;
 }
 
+message CloseQuestionRequest {
+  string session_id = 1;
+}
+
+message CloseQuestionResponse {
+  string session_id = 1;
+  SessionState state = 2;
+}
+
+message SubmitAnswerRequest {
+  string session_id = 1;
+  repeated string option_ids = 2;
+}
+
+message SubmitAnswerResponse {}
+
 message WatchSessionRequest {
   string session_id = 1;
 }
@@ -99,5 +116,7 @@ service SessionService {
   rpc GetSession(GetSessionRequest) returns (GetSessionResponse);
   rpc JoinSession(JoinSessionRequest) returns (JoinSessionResponse);
   rpc StartSession(StartSessionRequest) returns (StartSessionResponse);
+  rpc CloseQuestion(CloseQuestionRequest) returns (CloseQuestionResponse);
+  rpc SubmitAnswer(SubmitAnswerRequest) returns (SubmitAnswerResponse);
   rpc WatchSession(WatchSessionRequest) returns (stream SessionEvent);
 }

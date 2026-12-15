@@ -35,6 +35,22 @@ func startJoinClient(
 	return startJoinServer(t, users, identityErr).client
 }
 
+func startJoinClientWithClock(t *testing.T) sessionv1.SessionServiceClient {
+	t.Helper()
+
+	client, server := startSessionServerWithIdentity(t, &fakeIdentityServer{
+		users: map[string]*identityv1.GetUserResponse{
+			"prof-1":    professorUser(),
+			"student-1": studentUser("student-1", true),
+		},
+	}, sampleQuiz())
+
+	clockCtx, stopClock := context.WithCancel(context.Background())
+	t.Cleanup(stopClock)
+	go server.RunDeadlineClock(clockCtx)
+	return client
+}
+
 type joinFixture struct {
 	client sessionv1.SessionServiceClient
 }

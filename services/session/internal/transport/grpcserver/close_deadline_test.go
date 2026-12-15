@@ -14,7 +14,7 @@ import (
 )
 
 func TestClockClosesQuestionAtDeadline(t *testing.T) {
-	client := startJoinClient(t, nil, nil)
+	client := startJoinClientWithClock(t)
 	created := openStartedSession(t, client)
 	pool := openTestPool(t)
 

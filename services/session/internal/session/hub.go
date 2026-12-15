@@ -7,6 +7,7 @@ const (
 	EventStateChanged      = "state_changed"
 	EventParticipantJoined = "participant_joined"
 	EventQuestionOpened    = "question_opened"
+	EventQuestionClosed    = "question_closed"
 )
 
 type Event struct {

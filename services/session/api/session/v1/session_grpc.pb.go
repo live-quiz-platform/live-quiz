@@ -23,6 +23,8 @@ const (
 	SessionService_GetSession_FullMethodName    = "/session.v1.SessionService/GetSession"
 	SessionService_JoinSession_FullMethodName   = "/session.v1.SessionService/JoinSession"
 	SessionService_StartSession_FullMethodName  = "/session.v1.SessionService/StartSession"
+	SessionService_CloseQuestion_FullMethodName = "/session.v1.SessionService/CloseQuestion"
+	SessionService_SubmitAnswer_FullMethodName  = "/session.v1.SessionService/SubmitAnswer"
 	SessionService_WatchSession_FullMethodName  = "/session.v1.SessionService/WatchSession"
 )
 
@@ -34,6 +36,8 @@ type SessionServiceClient interface {
 	GetSession(ctx context.Context, in *GetSessionRequest, opts ...grpc.CallOption) (*GetSessionResponse, error)
 	JoinSession(ctx context.Context, in *JoinSessionRequest, opts ...grpc.CallOption) (*JoinSessionResponse, error)
 	StartSession(ctx context.Context, in *StartSessionRequest, opts ...grpc.CallOption) (*StartSessionResponse, error)
+	CloseQuestion(ctx context.Context, in *CloseQuestionRequest, opts ...grpc.CallOption) (*CloseQuestionResponse, error)
+	SubmitAnswer(ctx context.Context, in *SubmitAnswerRequest, opts ...grpc.CallOption) (*SubmitAnswerResponse, error)
 	WatchSession(ctx context.Context, in *WatchSessionRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SessionEvent], error)
 }
 
@@ -85,6 +89,26 @@ func (c *sessionServiceClient) StartSession(ctx context.Context, in *StartSessio
 	return out, nil
 }
 
+func (c *sessionServiceClient) CloseQuestion(ctx context.Context, in *CloseQuestionRequest, opts ...grpc.CallOption) (*CloseQuestionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CloseQuestionResponse)
+	err := c.cc.Invoke(ctx, SessionService_CloseQuestion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionServiceClient) SubmitAnswer(ctx context.Context, in *SubmitAnswerRequest, opts ...grpc.CallOption) (*SubmitAnswerResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SubmitAnswerResponse)
+	err := c.cc.Invoke(ctx, SessionService_SubmitAnswer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *sessionServiceClient) WatchSession(ctx context.Context, in *WatchSessionRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SessionEvent], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	stream, err := c.cc.NewStream(ctx, &SessionService_ServiceDesc.Streams[0], SessionService_WatchSession_FullMethodName, cOpts...)
@@ -112,6 +136,8 @@ type SessionServiceServer interface {
 	GetSession(context.Context, *GetSessionRequest) (*GetSessionResponse, error)
 	JoinSession(context.Context, *JoinSessionRequest) (*JoinSessionResponse, error)
 	StartSession(context.Context, *StartSessionRequest) (*StartSessionResponse, error)
+	CloseQuestion(context.Context, *CloseQuestionRequest) (*CloseQuestionResponse, error)
+	SubmitAnswer(context.Context, *SubmitAnswerRequest) (*SubmitAnswerResponse, error)
 	WatchSession(*WatchSessionRequest, grpc.ServerStreamingServer[SessionEvent]) error
 	mustEmbedUnimplementedSessionServiceServer()
 }
@@ -134,6 +160,12 @@ func (UnimplementedSessionServiceServer) JoinSession(context.Context, *JoinSessi
 }
 func (UnimplementedSessionServiceServer) StartSession(context.Context, *StartSessionRequest) (*StartSessionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method StartSession not implemented")
+}
+func (UnimplementedSessionServiceServer) CloseQuestion(context.Context, *CloseQuestionRequest) (*CloseQuestionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CloseQuestion not implemented")
+}
+func (UnimplementedSessionServiceServer) SubmitAnswer(context.Context, *SubmitAnswerRequest) (*SubmitAnswerResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SubmitAnswer not implemented")
 }
 func (UnimplementedSessionServiceServer) WatchSession(*WatchSessionRequest, grpc.ServerStreamingServer[SessionEvent]) error {
 	return status.Error(codes.Unimplemented, "method WatchSession not implemented")
@@ -231,6 +263,42 @@ func _SessionService_StartSession_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SessionService_CloseQuestion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CloseQuestionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).CloseQuestion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_CloseQuestion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).CloseQuestion(ctx, req.(*CloseQuestionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SessionService_SubmitAnswer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SubmitAnswerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).SubmitAnswer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_SubmitAnswer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).SubmitAnswer(ctx, req.(*SubmitAnswerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SessionService_WatchSession_Handler(srv interface{}, stream grpc.ServerStream) error {
 	m := new(WatchSessionRequest)
 	if err := stream.RecvMsg(m); err != nil {
@@ -264,6 +332,14 @@ var SessionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "StartSession",
 			Handler:    _SessionService_StartSession_Handler,
+		},
+		{
+			MethodName: "CloseQuestion",
+			Handler:    _SessionService_CloseQuestion_Handler,
+		},
+		{
+			MethodName: "SubmitAnswer",
+			Handler:    _SessionService_SubmitAnswer_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

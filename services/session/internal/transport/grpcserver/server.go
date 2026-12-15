@@ -3,6 +3,7 @@ package grpcserver
 import (
 	"context"
 	"strings"
+	"time"
 
 	sessionv1 "github.com/live-quiz-platform/live-quiz/services/session/api/session/v1"
 	"github.com/live-quiz-platform/live-quiz/services/session/internal/session"
@@ -123,6 +124,8 @@ func sessionEvent(event session.Event) *sessionv1.SessionEvent {
 		eventType = sessionv1.SessionEventType_SESSION_EVENT_TYPE_PARTICIPANT_JOINED
 	case session.EventQuestionOpened:
 		eventType = sessionv1.SessionEventType_SESSION_EVENT_TYPE_QUESTION_OPENED
+	case session.EventQuestionClosed:
+		eventType = sessionv1.SessionEventType_SESSION_EVENT_TYPE_QUESTION_CLOSED
 	}
 
 	return &sessionv1.SessionEvent{
@@ -198,6 +201,69 @@ func (s *Server) CreateSession(
 		JoinCode:  item.JoinCode,
 		State:     sessionState(item.State),
 	}, nil
+}
+
+func (s *Server) CloseQuestion(
+	ctx context.Context,
+	req *sessionv1.CloseQuestionRequest,
+) (*sessionv1.CloseQuestionResponse, error) {
+	userID, role := callerFromContext(ctx)
+	item, err := session.CloseQuestion(ctx, s.store, userID, role, req.GetSessionId())
+	if err != nil {
+		return nil, err
+	}
+
+	s.PublishSessionEvent(session.Event{
+		SessionID: item.ID,
+		Type:      session.EventQuestionClosed,
+		State:     item.State,
+		JoinCode:  item.JoinCode,
+	})
+
+	return &sessionv1.CloseQuestionResponse{
+		SessionId: item.ID,
+		State:     sessionState(item.State),
+	}, nil
+}
+
+func (s *Server) SubmitAnswer(
+	ctx context.Context,
+	req *sessionv1.SubmitAnswerRequest,
+) (*sessionv1.SubmitAnswerResponse, error) {
+	userID, role := callerFromContext(ctx)
+	if err := session.SubmitAnswer(ctx, s.store, userID, role, req.GetSessionId(), time.Now().UTC()); err != nil {
+		return nil, err
+	}
+	return &sessionv1.SubmitAnswerResponse{}, nil
+}
+
+func (s *Server) RunDeadlineClock(ctx context.Context) {
+	ticker := time.NewTicker(50 * time.Millisecond)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			s.closeDueQuestions(ctx)
+		}
+	}
+}
+
+func (s *Server) closeDueQuestions(ctx context.Context) {
+	closed, err := session.CloseDueQuestions(ctx, s.store, time.Now().UTC())
+	if err != nil {
+		return
+	}
+	for _, item := range closed {
+		s.PublishSessionEvent(session.Event{
+			SessionID: item.ID,
+			Type:      session.EventQuestionClosed,
+			State:     item.State,
+			JoinCode:  item.JoinCode,
+		})
+	}
 }
 
 func (s *Server) StartSession(

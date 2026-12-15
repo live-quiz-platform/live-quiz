@@ -419,3 +419,88 @@ func (r *Repository) loadOptions(ctx context.Context, questionID string) ([]sess
 
 	return options, nil
 }
+
+func (r *Repository) CloseCurrentQuestion(ctx context.Context, sessionID string) (session.Session, error) {
+	return r.closeQuestion(ctx, sessionID, nil)
+}
+
+func (r *Repository) CloseDueQuestion(ctx context.Context, sessionID string, now time.Time) (session.Session, error) {
+	return r.closeQuestion(ctx, sessionID, &now)
+}
+
+func (r *Repository) ListDueOpenSessions(ctx context.Context, now time.Time) ([]session.Session, error) {
+	rows, err := r.pool.Query(
+		ctx,
+		`SELECT id::text
+		 FROM sessions
+		 WHERE state = $1
+		   AND deadline_at IS NOT NULL
+		   AND deadline_at <= $2`,
+		session.StateQuestionOpen,
+		now,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("list due open sessions: %w", err)
+	}
+	defer rows.Close()
+
+	var due []session.Session
+	for rows.Next() {
+		var item session.Session
+		if err := rows.Scan(&item.ID); err != nil {
+			return nil, fmt.Errorf("scan due session: %w", err)
+		}
+		due = append(due, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate due sessions: %w", err)
+	}
+	return due, nil
+}
+
+func (r *Repository) closeQuestion(ctx context.Context, sessionID string, dueBy *time.Time) (session.Session, error) {
+	query := `UPDATE sessions
+		 SET state = $2
+		 WHERE id = $1
+		   AND state = $3`
+	args := []any{sessionID, session.StateQuestionClosed, session.StateQuestionOpen}
+	if dueBy != nil {
+		query += ` AND deadline_at IS NOT NULL AND deadline_at <= $4`
+		args = append(args, *dueBy)
+	}
+	query += `
+		 RETURNING
+		   id::text,
+		   owner_id,
+		   source_quiz_id,
+		   title,
+		   join_code,
+		   state,
+		   time_per_question_seconds,
+		   speed_bonus_enabled,
+		   current_question_position,
+		   deadline_at,
+		   created_at`
+
+	var item session.Session
+	err := r.pool.QueryRow(ctx, query, args...).Scan(
+		&item.ID,
+		&item.OwnerID,
+		&item.SourceQuizID,
+		&item.Title,
+		&item.JoinCode,
+		&item.State,
+		&item.TimePerQuestionSeconds,
+		&item.SpeedBonusEnabled,
+		&item.CurrentQuestionPosition,
+		&item.DeadlineAt,
+		&item.CreatedAt,
+	)
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return session.Session{}, err
+		}
+		return session.Session{}, fmt.Errorf("close question: %w", err)
+	}
+	return item, nil
+}

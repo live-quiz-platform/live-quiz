@@ -39,6 +39,9 @@ type SessionStore interface {
 	GetByJoinCode(ctx context.Context, code string) (Session, error)
 	HasConnectedParticipant(ctx context.Context, sessionID string) (bool, error)
 	OpenFirstQuestion(ctx context.Context, sessionID string, deadline time.Time) (Session, error)
+	CloseCurrentQuestion(ctx context.Context, sessionID string) (Session, error)
+	CloseDueQuestion(ctx context.Context, sessionID string, now time.Time) (Session, error)
+	ListDueOpenSessions(ctx context.Context, now time.Time) ([]Session, error)
 }
 
 type ParticipantStore interface {

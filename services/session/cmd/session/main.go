@@ -72,14 +72,16 @@ func run() error {
 		return err
 	}
 
-	sessionv1.RegisterSessionServiceServer(
-		grpcServer,
-		grpcserver.NewServer(
-			identityClient,
-			quizClient,
-			postgres.NewRepository(pool),
-		),
+	sessionServer := grpcserver.NewServer(
+		identityClient,
+		quizClient,
+		postgres.NewRepository(pool),
 	)
+	sessionv1.RegisterSessionServiceServer(grpcServer, sessionServer)
+
+	clockCtx, stopClock := context.WithCancel(context.Background())
+	defer stopClock()
+	go sessionServer.RunDeadlineClock(clockCtx)
 
 	listener, err := net.Listen(
 		"tcp",
