@@ -37,15 +37,19 @@ const bufSize = 1024 * 1024
 
 type fakeIdentityServer struct {
 	identityv1.UnimplementedIdentityServiceServer
-	user  *identityv1.GetUserResponse
-	users map[string]*identityv1.GetUserResponse
-	err   error
+	user    *identityv1.GetUserResponse
+	users   map[string]*identityv1.GetUserResponse
+	err     error
+	failFor map[string]error
 }
 
 func (s *fakeIdentityServer) GetUser(
 	_ context.Context,
 	req *identityv1.GetUserRequest,
 ) (*identityv1.GetUserResponse, error) {
+	if err := s.failFor[req.GetUserId()]; err != nil {
+		return nil, err
+	}
 	if s.err != nil {
 		return nil, s.err
 	}
