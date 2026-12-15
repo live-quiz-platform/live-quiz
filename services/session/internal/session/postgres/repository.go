@@ -536,6 +536,54 @@ func (r *Repository) ListDueOpenSessions(ctx context.Context, now time.Time) ([]
 	return due, nil
 }
 
+func (r *Repository) FinishSession(ctx context.Context, sessionID string) (session.Session, error) {
+	var item session.Session
+	err := r.pool.QueryRow(
+		ctx,
+		`UPDATE sessions
+		 SET state = $2
+		 WHERE id = $1
+		   AND state = $3
+		   AND current_question_position = (
+		     SELECT MAX(position) FROM session_questions WHERE session_id = $1
+		   )
+		 RETURNING
+		   id::text,
+		   owner_id,
+		   source_quiz_id,
+		   title,
+		   join_code,
+		   state,
+		   time_per_question_seconds,
+		   speed_bonus_enabled,
+		   current_question_position,
+		   deadline_at,
+		   created_at`,
+		sessionID,
+		session.StateFinished,
+		session.StateQuestionClosed,
+	).Scan(
+		&item.ID,
+		&item.OwnerID,
+		&item.SourceQuizID,
+		&item.Title,
+		&item.JoinCode,
+		&item.State,
+		&item.TimePerQuestionSeconds,
+		&item.SpeedBonusEnabled,
+		&item.CurrentQuestionPosition,
+		&item.DeadlineAt,
+		&item.CreatedAt,
+	)
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return session.Session{}, err
+		}
+		return session.Session{}, fmt.Errorf("finish session: %w", err)
+	}
+	return item, nil
+}
+
 func (r *Repository) closeQuestion(ctx context.Context, sessionID string, dueBy *time.Time) (session.Session, error) {
 	query := `UPDATE sessions
 		 SET state = $2

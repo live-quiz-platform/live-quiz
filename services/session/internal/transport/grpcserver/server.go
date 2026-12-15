@@ -126,6 +126,8 @@ func sessionEvent(event session.Event) *sessionv1.SessionEvent {
 		eventType = sessionv1.SessionEventType_SESSION_EVENT_TYPE_QUESTION_OPENED
 	case session.EventQuestionClosed:
 		eventType = sessionv1.SessionEventType_SESSION_EVENT_TYPE_QUESTION_CLOSED
+	case session.EventSessionFinished:
+		eventType = sessionv1.SessionEventType_SESSION_EVENT_TYPE_SESSION_FINISHED
 	}
 
 	return &sessionv1.SessionEvent{
@@ -255,6 +257,29 @@ func (s *Server) NextQuestion(
 		SessionId:               item.ID,
 		State:                   sessionState(item.State),
 		CurrentQuestionPosition: position,
+	}, nil
+}
+
+func (s *Server) FinishSession(
+	ctx context.Context,
+	req *sessionv1.FinishSessionRequest,
+) (*sessionv1.FinishSessionResponse, error) {
+	userID, role := callerFromContext(ctx)
+	item, err := session.FinishSession(ctx, s.store, userID, role, req.GetSessionId())
+	if err != nil {
+		return nil, err
+	}
+
+	s.PublishSessionEvent(session.Event{
+		SessionID: item.ID,
+		Type:      session.EventSessionFinished,
+		State:     item.State,
+		JoinCode:  item.JoinCode,
+	})
+
+	return &sessionv1.FinishSessionResponse{
+		SessionId: item.ID,
+		State:     sessionState(item.State),
 	}, nil
 }
 

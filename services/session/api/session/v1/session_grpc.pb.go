@@ -26,6 +26,7 @@ const (
 	SessionService_CloseQuestion_FullMethodName = "/session.v1.SessionService/CloseQuestion"
 	SessionService_SubmitAnswer_FullMethodName  = "/session.v1.SessionService/SubmitAnswer"
 	SessionService_NextQuestion_FullMethodName  = "/session.v1.SessionService/NextQuestion"
+	SessionService_FinishSession_FullMethodName = "/session.v1.SessionService/FinishSession"
 	SessionService_WatchSession_FullMethodName  = "/session.v1.SessionService/WatchSession"
 )
 
@@ -40,6 +41,7 @@ type SessionServiceClient interface {
 	CloseQuestion(ctx context.Context, in *CloseQuestionRequest, opts ...grpc.CallOption) (*CloseQuestionResponse, error)
 	SubmitAnswer(ctx context.Context, in *SubmitAnswerRequest, opts ...grpc.CallOption) (*SubmitAnswerResponse, error)
 	NextQuestion(ctx context.Context, in *NextQuestionRequest, opts ...grpc.CallOption) (*NextQuestionResponse, error)
+	FinishSession(ctx context.Context, in *FinishSessionRequest, opts ...grpc.CallOption) (*FinishSessionResponse, error)
 	WatchSession(ctx context.Context, in *WatchSessionRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SessionEvent], error)
 }
 
@@ -121,6 +123,16 @@ func (c *sessionServiceClient) NextQuestion(ctx context.Context, in *NextQuestio
 	return out, nil
 }
 
+func (c *sessionServiceClient) FinishSession(ctx context.Context, in *FinishSessionRequest, opts ...grpc.CallOption) (*FinishSessionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(FinishSessionResponse)
+	err := c.cc.Invoke(ctx, SessionService_FinishSession_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *sessionServiceClient) WatchSession(ctx context.Context, in *WatchSessionRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SessionEvent], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	stream, err := c.cc.NewStream(ctx, &SessionService_ServiceDesc.Streams[0], SessionService_WatchSession_FullMethodName, cOpts...)
@@ -151,6 +163,7 @@ type SessionServiceServer interface {
 	CloseQuestion(context.Context, *CloseQuestionRequest) (*CloseQuestionResponse, error)
 	SubmitAnswer(context.Context, *SubmitAnswerRequest) (*SubmitAnswerResponse, error)
 	NextQuestion(context.Context, *NextQuestionRequest) (*NextQuestionResponse, error)
+	FinishSession(context.Context, *FinishSessionRequest) (*FinishSessionResponse, error)
 	WatchSession(*WatchSessionRequest, grpc.ServerStreamingServer[SessionEvent]) error
 	mustEmbedUnimplementedSessionServiceServer()
 }
@@ -182,6 +195,9 @@ func (UnimplementedSessionServiceServer) SubmitAnswer(context.Context, *SubmitAn
 }
 func (UnimplementedSessionServiceServer) NextQuestion(context.Context, *NextQuestionRequest) (*NextQuestionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method NextQuestion not implemented")
+}
+func (UnimplementedSessionServiceServer) FinishSession(context.Context, *FinishSessionRequest) (*FinishSessionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method FinishSession not implemented")
 }
 func (UnimplementedSessionServiceServer) WatchSession(*WatchSessionRequest, grpc.ServerStreamingServer[SessionEvent]) error {
 	return status.Error(codes.Unimplemented, "method WatchSession not implemented")
@@ -333,6 +349,24 @@ func _SessionService_NextQuestion_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SessionService_FinishSession_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FinishSessionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).FinishSession(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_FinishSession_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).FinishSession(ctx, req.(*FinishSessionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SessionService_WatchSession_Handler(srv interface{}, stream grpc.ServerStream) error {
 	m := new(WatchSessionRequest)
 	if err := stream.RecvMsg(m); err != nil {
@@ -378,6 +412,10 @@ var SessionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "NextQuestion",
 			Handler:    _SessionService_NextQuestion_Handler,
+		},
+		{
+			MethodName: "FinishSession",
+			Handler:    _SessionService_FinishSession_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{
