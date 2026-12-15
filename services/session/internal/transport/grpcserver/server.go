@@ -294,6 +294,45 @@ func (s *Server) SubmitAnswer(
 	return &sessionv1.SubmitAnswerResponse{Accepted: true}, nil
 }
 
+func (s *Server) GetLeaderboard(
+	ctx context.Context,
+	req *sessionv1.GetLeaderboardRequest,
+) (*sessionv1.GetLeaderboardResponse, error) {
+	userID, _ := callerFromContext(ctx)
+	leaderboard, err := session.GetLeaderboard(ctx, s.store, userID, req.GetSessionId())
+	if err != nil {
+		return nil, err
+	}
+
+	top := make([]*sessionv1.LeaderboardEntry, 0, len(leaderboard.Top))
+	for _, entry := range leaderboard.Top {
+		top = append(top, &sessionv1.LeaderboardEntry{
+			Rank:                   int32(entry.Rank),
+			UserId:                 entry.UserID,
+			DisplayName:            entry.DisplayName,
+			Score:                  entry.Score,
+			CumulativeAnswerTimeMs: entry.CumulativeAnswerTimeMs,
+		})
+	}
+
+	var currentUser *sessionv1.LeaderboardEntry
+	if leaderboard.CurrentUser != nil {
+		currentUser = &sessionv1.LeaderboardEntry{
+			Rank:                   int32(leaderboard.CurrentUser.Rank),
+			UserId:                 leaderboard.CurrentUser.UserID,
+			DisplayName:            leaderboard.CurrentUser.DisplayName,
+			Score:                  leaderboard.CurrentUser.Score,
+			CumulativeAnswerTimeMs: leaderboard.CurrentUser.CumulativeAnswerTimeMs,
+		}
+	}
+
+	return &sessionv1.GetLeaderboardResponse{
+		Top:             top,
+		CurrentPosition: int32(leaderboard.CurrentPosition),
+		CurrentUser:     currentUser,
+	}, nil
+}
+
 func (s *Server) RunDeadlineClock(ctx context.Context) {
 	ticker := time.NewTicker(50 * time.Millisecond)
 	defer ticker.Stop()

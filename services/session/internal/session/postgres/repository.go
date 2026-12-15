@@ -388,13 +388,14 @@ func (r *Repository) JoinCodeHeld(ctx context.Context, code string) (bool, error
 func (r *Repository) SaveAnswer(ctx context.Context, answer session.Answer) error {
 	_, err := r.pool.Exec(
 		ctx,
-		`INSERT INTO session_answers (session_id, question_position, user_id, option_ids, score)
-		 VALUES ($1, $2, $3, $4, $5)`,
+		`INSERT INTO session_answers (session_id, question_position, user_id, option_ids, score, answer_time_ms)
+		 VALUES ($1, $2, $3, $4, $5, $6)`,
 		answer.SessionID,
 		answer.QuestionPosition,
 		answer.UserID,
 		answer.OptionIDs,
 		answer.Score,
+		answer.AnswerTimeMs,
 	)
 	if err != nil {
 		var pgErr *pgconn.PgError
@@ -404,6 +405,37 @@ func (r *Repository) SaveAnswer(ctx context.Context, answer session.Answer) erro
 		return fmt.Errorf("save answer: %w", err)
 	}
 	return nil
+}
+
+func (r *Repository) ListLeaderboard(ctx context.Context, sessionID string) ([]session.LeaderboardEntry, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT sp.user_id,
+		       sp.display_name,
+		       COALESCE(SUM(sa.score), 0)::float8,
+		       COALESCE(SUM(sa.answer_time_ms), 0)::bigint
+		FROM session_participants sp
+		LEFT JOIN session_answers sa
+		  ON sa.session_id = sp.session_id AND sa.user_id = sp.user_id
+		WHERE sp.session_id = $1
+		GROUP BY sp.user_id, sp.display_name
+		ORDER BY 3 DESC, 4 ASC, sp.user_id ASC`, sessionID)
+	if err != nil {
+		return nil, fmt.Errorf("list leaderboard: %w", err)
+	}
+	defer rows.Close()
+
+	entries := make([]session.LeaderboardEntry, 0)
+	for rows.Next() {
+		var entry session.LeaderboardEntry
+		if err := rows.Scan(&entry.UserID, &entry.DisplayName, &entry.Score, &entry.CumulativeAnswerTimeMs); err != nil {
+			return nil, fmt.Errorf("scan leaderboard entry: %w", err)
+		}
+		entries = append(entries, entry)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate leaderboard: %w", err)
+	}
+	return entries, nil
 }
 
 func (r *Repository) loadOptions(ctx context.Context, questionID string) ([]session.Option, error) {

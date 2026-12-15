@@ -44,6 +44,7 @@ type SessionStore interface {
 	CloseDueQuestion(ctx context.Context, sessionID string, now time.Time) (Session, error)
 	ListDueOpenSessions(ctx context.Context, now time.Time) ([]Session, error)
 	SaveAnswer(ctx context.Context, answer Answer) error
+	ListLeaderboard(ctx context.Context, sessionID string) ([]LeaderboardEntry, error)
 	FinishSession(ctx context.Context, sessionID string) (Session, error)
 }
 
