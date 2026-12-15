@@ -482,13 +482,29 @@ func (s *Server) GetSession(
 		}
 	}
 
+	alreadyAnswered := false
+	var optionIDs []string
+	if role == session.RoleStudent && item.CurrentQuestionPosition != nil {
+		ids, found, err := s.store.GetAnswerOptionIDs(ctx, item.ID, userID, *item.CurrentQuestionPosition)
+		if err != nil {
+			return nil, err
+		}
+		if found {
+			alreadyAnswered = true
+			optionIDs = ids
+		}
+	}
+
 	return &sessionv1.GetSessionResponse{
-		SessionId:    item.ID,
-		JoinCode:     item.JoinCode,
-		State:        sessionState(item.State),
-		Participants: sessionParticipants(participants),
-		Question:     liveQuestion(session.CurrentPublicQuestion(item)),
-		Ranking:      sessionRanking(ranking),
+		SessionId:       item.ID,
+		JoinCode:        item.JoinCode,
+		State:           sessionState(item.State),
+		Participants:    sessionParticipants(participants),
+		Question:        liveQuestion(session.CurrentPublicQuestion(item)),
+		Ranking:         sessionRanking(ranking),
+		RemainingMs:     session.RemainingMs(item, time.Now().UTC()),
+		AlreadyAnswered: alreadyAnswered,
+		OptionIds:       optionIDs,
 	}, nil
 }
 

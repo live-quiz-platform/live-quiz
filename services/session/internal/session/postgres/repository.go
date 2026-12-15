@@ -443,6 +443,31 @@ func (r *Repository) SaveAnswer(ctx context.Context, answer session.Answer) erro
 	return nil
 }
 
+func (r *Repository) GetAnswerOptionIDs(
+	ctx context.Context,
+	sessionID string,
+	userID string,
+	questionPosition int,
+) ([]string, bool, error) {
+	var optionIDs []string
+	err := r.pool.QueryRow(
+		ctx,
+		`SELECT option_ids
+		 FROM session_answers
+		 WHERE session_id = $1 AND user_id = $2 AND question_position = $3`,
+		sessionID,
+		userID,
+		questionPosition,
+	).Scan(&optionIDs)
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return nil, false, nil
+		}
+		return nil, false, fmt.Errorf("get answer option ids: %w", err)
+	}
+	return optionIDs, true, nil
+}
+
 func (r *Repository) CountAnswersForQuestion(ctx context.Context, sessionID string, questionPosition int) (int, error) {
 	var count int
 	err := r.pool.QueryRow(
