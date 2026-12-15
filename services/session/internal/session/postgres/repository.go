@@ -443,6 +443,37 @@ func (r *Repository) SaveAnswer(ctx context.Context, answer session.Answer) erro
 	return nil
 }
 
+func (r *Repository) CountAnswersForQuestion(ctx context.Context, sessionID string, questionPosition int) (int, error) {
+	var count int
+	err := r.pool.QueryRow(
+		ctx,
+		`SELECT COUNT(*)
+		 FROM session_answers
+		 WHERE session_id = $1 AND question_position = $2`,
+		sessionID,
+		questionPosition,
+	).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("count answers for question: %w", err)
+	}
+	return count, nil
+}
+
+func (r *Repository) CountConnectedParticipants(ctx context.Context, sessionID string) (int, error) {
+	var count int
+	err := r.pool.QueryRow(
+		ctx,
+		`SELECT COUNT(*)
+		 FROM session_participants
+		 WHERE session_id = $1 AND connected = TRUE`,
+		sessionID,
+	).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("count connected participants: %w", err)
+	}
+	return count, nil
+}
+
 func (r *Repository) loadOptions(ctx context.Context, questionID string) ([]session.Option, error) {
 	rows, err := r.pool.Query(
 		ctx,

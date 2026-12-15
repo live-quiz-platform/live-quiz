@@ -108,6 +108,9 @@ func (s *Server) WatchSession(
 		case <-stream.Context().Done():
 			return stream.Context().Err()
 		case event := <-events:
+			if event.Type == session.EventAnswerProgress && role != session.RoleProfessor {
+				continue
+			}
 			if err := stream.Send(sessionEvent(event)); err != nil {
 				return err
 			}
@@ -141,9 +144,11 @@ func sessionEvent(event session.Event) *sessionv1.SessionEvent {
 		eventType = sessionv1.SessionEventType_SESSION_EVENT_TYPE_QUESTION_CLOSED
 	case session.EventSessionFinished:
 		eventType = sessionv1.SessionEventType_SESSION_EVENT_TYPE_SESSION_FINISHED
+	case session.EventAnswerProgress:
+		eventType = sessionv1.SessionEventType_SESSION_EVENT_TYPE_ANSWER_PROGRESS
 	}
 
-	return &sessionv1.SessionEvent{
+	payload := &sessionv1.SessionEvent{
 		SessionId:    event.SessionID,
 		Type:         eventType,
 		State:        sessionState(event.State),
@@ -152,6 +157,13 @@ func sessionEvent(event session.Event) *sessionv1.SessionEvent {
 		Question:     liveQuestion(event.Question),
 		Ranking:      sessionRanking(event.Ranking),
 	}
+	if event.Type == session.EventAnswerProgress {
+		payload.AnswerProgress = &sessionv1.AnswerProgress{
+			AnsweredCount:  int32(event.AnsweredCount),
+			ConnectedCount: int32(event.ConnectedCount),
+		}
+	}
+	return payload
 }
 
 func sessionRanking(ranking []session.RankingEntry) []*sessionv1.RankingEntry {
@@ -322,7 +334,42 @@ func (s *Server) SubmitAnswer(
 	if err := session.SubmitAnswer(ctx, s.store, userID, role, req.GetSessionId(), req.GetOptionIds(), time.Now().UTC()); err != nil {
 		return nil, err
 	}
+
+	item, err := s.store.GetByID(ctx, req.GetSessionId())
+	if err != nil {
+		return nil, err
+	}
+	if err := s.publishAnswerProgress(ctx, item); err != nil {
+		return nil, err
+	}
+
 	return &sessionv1.SubmitAnswerResponse{Accepted: true}, nil
+}
+
+func (s *Server) publishAnswerProgress(ctx context.Context, item session.Session) error {
+	answeredCount := 0
+	if item.CurrentQuestionPosition != nil {
+		count, err := s.store.CountAnswersForQuestion(ctx, item.ID, *item.CurrentQuestionPosition)
+		if err != nil {
+			return err
+		}
+		answeredCount = count
+	}
+
+	connectedCount, err := s.store.CountConnectedParticipants(ctx, item.ID)
+	if err != nil {
+		return err
+	}
+
+	s.PublishSessionEvent(session.Event{
+		SessionID:      item.ID,
+		Type:           session.EventAnswerProgress,
+		State:          item.State,
+		JoinCode:       item.JoinCode,
+		AnsweredCount:  answeredCount,
+		ConnectedCount: connectedCount,
+	})
+	return nil
 }
 
 func (s *Server) RunDeadlineClock(ctx context.Context) {
@@ -401,6 +448,10 @@ func (s *Server) JoinSession(
 		JoinCode:     item.JoinCode,
 		Participants: []session.Participant{participant},
 	})
+
+	if err := s.publishAnswerProgress(ctx, item); err != nil {
+		return nil, err
+	}
 
 	return &sessionv1.JoinSessionResponse{
 		SessionId: item.ID,
