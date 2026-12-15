@@ -6,6 +6,8 @@ import (
 	"time"
 
 	sessionv1 "github.com/live-quiz-platform/live-quiz/services/session/api/session/v1"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
@@ -28,6 +30,35 @@ func TestAcceptedAnswerIncrementsAnswerProgressForProfessorOnly(t *testing.T) {
 	}
 	assertAnswerProgressSchema(t, progress)
 
+	assertNoAnswerProgressSoon(t, studentStream)
+}
+
+func TestRefusedAnswerLeavesAnswerProgressUnchanged(t *testing.T) {
+	client := startJoinClient(t, nil, nil)
+	created := openStartedSession(t, client)
+
+	profStream := watchUntilSnapshot(t, client, "prof-1", "professor", created.GetSessionId())
+	studentStream := watchUntilSnapshot(t, client, "student-1", "student", created.GetSessionId())
+
+	optionID := currentOptionIDs(t, client, created.GetSessionId())[0]
+	submitAs(t, client, created.GetSessionId(), "student-1", optionID)
+
+	progress := recvAnswerProgress(t, profStream)
+	if progress.GetAnsweredCount() != 1 {
+		t.Fatalf("answered_count = %d, want 1 before refuse", progress.GetAnsweredCount())
+	}
+
+	ctx, cancel := context.WithTimeout(callerContext("student-1", "student"), 5*time.Second)
+	defer cancel()
+	_, err := client.SubmitAnswer(ctx, &sessionv1.SubmitAnswerRequest{
+		SessionId: created.GetSessionId(),
+		OptionIds: []string{optionID},
+	})
+	if status.Code(err) != codes.FailedPrecondition {
+		t.Fatalf("duplicate SubmitAnswer code = %v, want FailedPrecondition", status.Code(err))
+	}
+
+	assertNoAnswerProgressSoon(t, profStream)
 	assertNoAnswerProgressSoon(t, studentStream)
 }
 
@@ -54,6 +85,9 @@ func recvAnswerProgress(t *testing.T, stream sessionv1.SessionService_WatchSessi
 			if got.event.GetType() == sessionv1.SessionEventType_SESSION_EVENT_TYPE_ANSWER_PROGRESS {
 				if got.event.GetAnswerProgress() == nil {
 					t.Fatal("answer_progress event missing payload")
+				}
+				if got.event.GetQuestion() != nil {
+					t.Fatal("answer_progress must not carry question options")
 				}
 				return got.event.GetAnswerProgress()
 			}
