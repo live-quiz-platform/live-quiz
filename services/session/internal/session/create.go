@@ -51,6 +51,28 @@ func CreateSession(
 	role string,
 	quizID string,
 ) (Session, error) {
+	return CreateSessionWithCodes(
+		ctx,
+		users,
+		quizzes,
+		store,
+		randomJoinCodeSource{},
+		userID,
+		role,
+		quizID,
+	)
+}
+
+func CreateSessionWithCodes(
+	ctx context.Context,
+	users UserLookup,
+	quizzes QuizSource,
+	store SessionStore,
+	joinCodes JoinCodeSource,
+	userID string,
+	role string,
+	quizID string,
+) (Session, error) {
 	if err := requireProfessor(role); err != nil {
 		return Session{}, err
 	}
@@ -80,7 +102,11 @@ func CreateSession(
 		return Session{}, ErrEmptyQuiz
 	}
 
-	joinCode, err := AllocateJoinCode(ctx, randomJoinCodeSource{}, store)
+	if joinCodes == nil {
+		joinCodes = randomJoinCodeSource{}
+	}
+
+	joinCode, err := AllocateJoinCode(ctx, joinCodes, store)
 	if err != nil {
 		return Session{}, fmt.Errorf("allocate join code: %w", err)
 	}

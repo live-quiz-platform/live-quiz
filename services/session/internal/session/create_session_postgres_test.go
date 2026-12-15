@@ -124,10 +124,10 @@ func TestCreateSessionRegeneratesCollidingJoinCode(t *testing.T) {
 	})
 
 	codes := &sequenceCodes{codes: []string{"ABCDEF", "KLMNPQ"}}
-	saved, err := session.CreateSession(
+	saved, err := session.CreateSessionWithCodes(
 		ctx,
 		activeProfessor(),
-		*sampleCreateQuiz(),
+		sampleCreateQuiz(),
 		repo,
 		codes,
 		"prof-1",
