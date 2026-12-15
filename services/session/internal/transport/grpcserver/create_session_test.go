@@ -104,6 +104,16 @@ func startSessionClient(
 	quiz *quizv1.Quiz,
 ) sessionv1.SessionServiceClient {
 	t.Helper()
+	client, _ := startSessionServer(t, user, quiz)
+	return client
+}
+
+func startSessionServer(
+	t *testing.T,
+	user *identityv1.GetUserResponse,
+	quiz *quizv1.Quiz,
+) (sessionv1.SessionServiceClient, *Server) {
+	t.Helper()
 
 	cfg, err := config.Load()
 	if err != nil {
@@ -159,7 +169,7 @@ func startSessionClient(
 		_ = connection.Close()
 	})
 
-	return sessionv1.NewSessionServiceClient(connection)
+	return sessionv1.NewSessionServiceClient(connection), sessionServer
 }
 
 func dialBufconn(t *testing.T, register func(*grpc.Server)) *grpc.ClientConn {
