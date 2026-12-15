@@ -79,6 +79,8 @@ func TestSessionsTableColumns(t *testing.T) {
 		"created_at",
 		"current_question_position",
 		"deadline_at",
+		"scheduled_at",
+		"course_id",
 	}
 
 	for _, column := range required {
