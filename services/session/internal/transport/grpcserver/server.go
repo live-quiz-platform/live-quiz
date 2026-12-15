@@ -283,6 +283,52 @@ func (s *Server) FinishSession(
 	}, nil
 }
 
+func (s *Server) ScheduleSession(
+	ctx context.Context,
+	req *sessionv1.ScheduleSessionRequest,
+) (*sessionv1.ScheduleSessionResponse, error) {
+	userID, role := callerFromContext(ctx)
+	scheduledAt := time.Time{}
+	if req.GetScheduledAt() != nil {
+		scheduledAt = req.GetScheduledAt().AsTime()
+	}
+	item, err := session.ScheduleSession(
+		ctx,
+		s.users,
+		s.quizzes,
+		s.store,
+		userID,
+		role,
+		req.GetQuizId(),
+		req.GetCourseId(),
+		scheduledAt,
+		time.Now().UTC(),
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &sessionv1.ScheduleSessionResponse{
+		SessionId: item.ID,
+		State:     sessionState(item.State),
+	}, nil
+}
+
+func (s *Server) OpenLobby(
+	ctx context.Context,
+	req *sessionv1.OpenLobbyRequest,
+) (*sessionv1.OpenLobbyResponse, error) {
+	userID, role := callerFromContext(ctx)
+	item, err := session.OpenLobby(ctx, s.store, userID, role, req.GetSessionId())
+	if err != nil {
+		return nil, err
+	}
+	return &sessionv1.OpenLobbyResponse{
+		SessionId: item.ID,
+		JoinCode:  item.JoinCode,
+		State:     sessionState(item.State),
+	}, nil
+}
+
 func (s *Server) SubmitAnswer(
 	ctx context.Context,
 	req *sessionv1.SubmitAnswerRequest,
@@ -428,6 +474,8 @@ func sessionState(state string) sessionv1.SessionState {
 		return sessionv1.SessionState_SESSION_STATE_QUESTION_CLOSED
 	case session.StateFinished:
 		return sessionv1.SessionState_SESSION_STATE_FINISHED
+	case session.StateScheduled:
+		return sessionv1.SessionState_SESSION_STATE_SCHEDULED
 	default:
 		return sessionv1.SessionState_SESSION_STATE_UNSPECIFIED
 	}

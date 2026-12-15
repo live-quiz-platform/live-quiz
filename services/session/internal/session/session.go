@@ -7,6 +7,7 @@ const (
 	StateQuestionOpen   = "question_open"
 	StateQuestionClosed = "question_closed"
 	StateFinished       = "finished"
+	StateScheduled      = "scheduled"
 )
 
 type Session struct {
@@ -20,6 +21,8 @@ type Session struct {
 	SpeedBonusEnabled       bool
 	CurrentQuestionPosition *int
 	DeadlineAt              *time.Time
+	ScheduledAt             *time.Time
+	CourseID                string
 	CreatedAt               time.Time
 	Questions               []Question
 }
