@@ -11,6 +11,7 @@ services:
 
       IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?IDENTITY_DB_PASSWORD is required}
       COURSE_DB_PASSWORD: ${COURSE_DB_PASSWORD:?COURSE_DB_PASSWORD is required}
+      SESSION_DB_PASSWORD: ${SESSION_DB_PASSWORD:?SESSION_DB_PASSWORD is required}
       SCORING_DB_PASSWORD: ${SCORING_DB_PASSWORD:?SCORING_DB_PASSWORD is required}
 
     ports:
@@ -252,6 +253,103 @@ services:
       identity:
         condition: service_healthy
 
+  session-migrate:
+    image: migrate/migrate:v4.20.1
+    restart: "no"
+
+    command:
+      - "-path"
+      - "/migrations"
+      - "-database"
+      - "postgres://${POSTGRES_USER_SESSION:-session_app}:${SESSION_DB_PASSWORD}@postgres:5432/${POSTGRES_SESSION_DB:-session_db}?sslmode=disable"
+      - "up"
+
+    volumes:
+      - ./services/session/migrations:/migrations:ro
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  session-tls-init:
+    image: alpine:3.25
+    restart: "no"
+
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        if [ ! -s /certs/session.crt ] || [ ! -s /certs/session.key ]; then
+          apk add --no-cache openssl
+          umask 077
+          openssl req -x509 -newkey rsa:3072 -sha256 -days 3650 -nodes \
+            -keyout /certs/session.key \
+            -out /certs/session.crt \
+            -subj "/CN=localhost" \
+            -addext "basicConstraints=critical,CA:TRUE" \
+            -addext "subjectAltName=DNS:localhost,DNS:session,IP:127.0.0.1"
+          cp /certs/session.crt /certs/ca.crt
+          chown 65532:65532 /certs/session.key
+          chmod 0400 /certs/session.key
+          chmod 0444 /certs/session.crt /certs/ca.crt
+        fi
+
+    volumes:
+      - session_tls:/certs
+
+  session:
+    build:
+      context: ./services/session
+      dockerfile: Dockerfile
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_DB_PORT: 5432
+      POSTGRES_USER_SESSION: ${POSTGRES_USER_SESSION:-session_app}
+      SESSION_DB_PASSWORD: ${SESSION_DB_PASSWORD:?SESSION_DB_PASSWORD is required}
+      POSTGRES_SESSION_DB: ${POSTGRES_SESSION_DB:-session_db}
+      POSTGRES_SSL_MODE: disable
+      SESSION_GRPC_PORT: 50054
+      SESSION_TLS_CERT_FILE: /run/session-tls/session.crt
+      SESSION_TLS_KEY_FILE: /run/session-tls/session.key
+      IDENTITY_GRPC_URL: ${IDENTITY_GRPC_URL:-identity:50051}
+      IDENTITY_TLS_CA_FILE: ${IDENTITY_TLS_CA_FILE:-/run/identity-tls/ca.crt}
+      IDENTITY_TLS_SERVER_NAME: ${IDENTITY_TLS_SERVER_NAME:-identity}
+      QUIZ_BANK_GRPC_URL: ${QUIZ_BANK_GRPC_URL:-quiz-bank:50052}
+
+    ports:
+      - "${SESSION_GRPC_PORT:-50054}:50054"
+
+    volumes:
+      - session_tls:/run/session-tls:ro
+      - identity_tls:/run/identity-tls:ro
+
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "/grpc_health_probe",
+          "-addr=localhost:50054",
+          "-service=session.v1.SessionService",
+          "-tls",
+          "-tls-ca-cert=/run/session-tls/ca.crt",
+          "-tls-server-name=session"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+    depends_on:
+      session-migrate:
+        condition: service_completed_successfully
+      session-tls-init:
+        condition: service_completed_successfully
+      identity:
+        condition: service_healthy
+      quiz-bank:
+        condition: service_started
+
   bff:
     build:
       context: .
@@ -302,3 +400,4 @@ volumes:
   redis_data:
   nats_data:
   identity_tls:
+  session_tls:

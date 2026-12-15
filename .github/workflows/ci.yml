@@ -103,6 +103,88 @@ jobs:
       - name: Build Identity Docker image
         run: docker build -t live-quiz-identity:ci ./services/identity
 
+  test-session:
+    name: Test Session Service
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      postgres:
+        image: postgres:18.6-alpine
+        env:
+          POSTGRES_USER: session_app
+          POSTGRES_PASSWORD: session_password
+          POSTGRES_DB: session_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U session_app -d session_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: services/session/go.mod
+          cache-dependency-path: services/session/go.sum
+
+      - name: Check Go formatting
+        working-directory: services/session
+        run: |
+          files=$(gofmt -l .)
+          if [ -n "$files" ]; then
+            echo "The following files are not formatted:"
+            echo "$files"
+            exit 1
+          fi
+
+      - name: Verify Go modules
+        working-directory: services/session
+        run: go mod verify
+
+      - name: Run Go vet
+        working-directory: services/session
+        run: go vet ./...
+
+      - name: Build Session Service
+        working-directory: services/session
+        run: go build ./...
+
+      - name: Run database migrations
+        run: |
+          docker run --rm --network host \
+            -v "$GITHUB_WORKSPACE/services/session/migrations:/migrations:ro" \
+            migrate/migrate:v4.20.1 \
+            -path=/migrations \
+            -database "postgres://session_app:session_password@localhost:5432/session_db?sslmode=disable" \
+            up
+
+      - name: Run Session tests
+        working-directory: services/session
+        env:
+          POSTGRES_HOST: localhost
+          POSTGRES_DB_PORT: 5432
+          POSTGRES_USER_SESSION: session_app
+          SESSION_DB_PASSWORD: session_password
+          POSTGRES_SESSION_DB: session_db
+          POSTGRES_SSL_MODE: disable
+          SESSION_GRPC_PORT: 50054
+          SESSION_TLS_CERT_FILE: /tmp/session.crt
+          SESSION_TLS_KEY_FILE: /tmp/session.key
+          IDENTITY_GRPC_URL: identity:50051
+          IDENTITY_TLS_CA_FILE: /tmp/identity-ca.crt
+          IDENTITY_TLS_SERVER_NAME: identity
+          QUIZ_BANK_GRPC_URL: quiz-bank:50052
+        run: go test -race -cover ./...
+
+      - name: Build Session Docker image
+        run: docker build -t live-quiz-session:ci ./services/session
+
   test-bff:
     name: Test BFF Service
     runs-on: ubuntu-latest

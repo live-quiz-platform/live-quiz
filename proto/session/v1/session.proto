@@ -1,0 +1,146 @@
+syntax = "proto3";
+
+package session.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/live-quiz-platform/live-quiz/services/session/api/session/v1;sessionv1";
+
+enum SessionState {
+  SESSION_STATE_UNSPECIFIED = 0;
+  SESSION_STATE_LOBBY = 1;
+  SESSION_STATE_QUESTION_OPEN = 2;
+  SESSION_STATE_QUESTION_CLOSED = 3;
+  SESSION_STATE_FINISHED = 4;
+}
+
+enum SessionEventType {
+  SESSION_EVENT_TYPE_UNSPECIFIED = 0;
+  SESSION_EVENT_TYPE_SNAPSHOT = 1;
+  SESSION_EVENT_TYPE_STATE_CHANGED = 2;
+  SESSION_EVENT_TYPE_PARTICIPANT_JOINED = 3;
+  SESSION_EVENT_TYPE_QUESTION_OPENED = 4;
+  SESSION_EVENT_TYPE_QUESTION_CLOSED = 5;
+  SESSION_EVENT_TYPE_SESSION_FINISHED = 6;
+}
+
+message CreateSessionRequest {
+  string quiz_id = 1;
+}
+
+message CreateSessionResponse {
+  string session_id = 1;
+  string join_code = 2;
+  SessionState state = 3;
+}
+
+message Participant {
+  string user_id = 1;
+  string display_name = 2;
+}
+
+message GetSessionRequest {
+  string session_id = 1;
+}
+
+message LiveOption {
+  string id = 1;
+  string text = 2;
+}
+
+message LiveQuestion {
+  int32 position = 1;
+  string text = 2;
+  string type = 3;
+  repeated LiveOption options = 4;
+  google.protobuf.Timestamp deadline_at = 5;
+}
+
+message GetSessionResponse {
+  string session_id = 1;
+  string join_code = 2;
+  SessionState state = 3;
+  repeated Participant participants = 4;
+  LiveQuestion question = 5;
+}
+
+message JoinSessionRequest {
+  string code = 1;
+}
+
+message JoinSessionResponse {
+  string session_id = 1;
+  SessionState state = 2;
+}
+
+message StartSessionRequest {
+  string session_id = 1;
+}
+
+message StartSessionResponse {
+  string session_id = 1;
+  SessionState state = 2;
+  int32 current_question_position = 3;
+}
+
+message CloseQuestionRequest {
+  string session_id = 1;
+}
+
+message CloseQuestionResponse {
+  string session_id = 1;
+  SessionState state = 2;
+}
+
+message SubmitAnswerRequest {
+  string session_id = 1;
+  repeated string option_ids = 2;
+}
+
+message SubmitAnswerResponse {
+  bool accepted = 1;
+}
+
+message NextQuestionRequest {
+  string session_id = 1;
+}
+
+message NextQuestionResponse {
+  string session_id = 1;
+  SessionState state = 2;
+  int32 current_question_position = 3;
+}
+
+message FinishSessionRequest {
+  string session_id = 1;
+}
+
+message FinishSessionResponse {
+  string session_id = 1;
+  SessionState state = 2;
+}
+
+message WatchSessionRequest {
+  string session_id = 1;
+}
+
+message SessionEvent {
+  string session_id = 1;
+  SessionEventType type = 2;
+  SessionState state = 3;
+  string join_code = 4;
+  repeated Participant participants = 5;
+  LiveQuestion question = 6;
+}
+
+service SessionService {
+  rpc CreateSession(CreateSessionRequest) returns (CreateSessionResponse);
+  rpc GetSession(GetSessionRequest) returns (GetSessionResponse);
+  rpc JoinSession(JoinSessionRequest) returns (JoinSessionResponse);
+  rpc StartSession(StartSessionRequest) returns (StartSessionResponse);
+  rpc CloseQuestion(CloseQuestionRequest) returns (CloseQuestionResponse);
+  rpc SubmitAnswer(SubmitAnswerRequest) returns (SubmitAnswerResponse);
+  rpc NextQuestion(NextQuestionRequest) returns (NextQuestionResponse);
+  rpc FinishSession(FinishSessionRequest) returns (FinishSessionResponse);
+  rpc WatchSession(WatchSessionRequest) returns (stream SessionEvent);
+}
