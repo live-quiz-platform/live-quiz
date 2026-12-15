@@ -249,6 +249,7 @@ type Participant struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	DisplayName   string                 `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	Connected     bool                   `protobuf:"varint,3,opt,name=connected,proto3" json:"connected,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -297,6 +298,101 @@ func (x *Participant) GetDisplayName() string {
 	return ""
 }
 
+func (x *Participant) GetConnected() bool {
+	if x != nil {
+		return x.Connected
+	}
+	return false
+}
+
+type SetPresenceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	Connected     bool                   `protobuf:"varint,2,opt,name=connected,proto3" json:"connected,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetPresenceRequest) Reset() {
+	*x = SetPresenceRequest{}
+	mi := &file_session_v1_session_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetPresenceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetPresenceRequest) ProtoMessage() {}
+
+func (x *SetPresenceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_session_v1_session_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetPresenceRequest.ProtoReflect.Descriptor instead.
+func (*SetPresenceRequest) Descriptor() ([]byte, []int) {
+	return file_session_v1_session_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *SetPresenceRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *SetPresenceRequest) GetConnected() bool {
+	if x != nil {
+		return x.Connected
+	}
+	return false
+}
+
+type SetPresenceResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetPresenceResponse) Reset() {
+	*x = SetPresenceResponse{}
+	mi := &file_session_v1_session_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetPresenceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetPresenceResponse) ProtoMessage() {}
+
+func (x *SetPresenceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_session_v1_session_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetPresenceResponse.ProtoReflect.Descriptor instead.
+func (*SetPresenceResponse) Descriptor() ([]byte, []int) {
+	return file_session_v1_session_proto_rawDescGZIP(), []int{4}
+}
+
 type RankingEntry struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	DisplayName   string                 `protobuf:"bytes,1,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
@@ -307,7 +403,7 @@ type RankingEntry struct {
 
 func (x *RankingEntry) Reset() {
 	*x = RankingEntry{}
-	mi := &file_session_v1_session_proto_msgTypes[3]
+	mi := &file_session_v1_session_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -319,7 +415,7 @@ func (x *RankingEntry) String() string {
 func (*RankingEntry) ProtoMessage() {}
 
 func (x *RankingEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[3]
+	mi := &file_session_v1_session_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -332,7 +428,7 @@ func (x *RankingEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RankingEntry.ProtoReflect.Descriptor instead.
 func (*RankingEntry) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{3}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *RankingEntry) GetDisplayName() string {
@@ -359,7 +455,7 @@ type AnswerProgress struct {
 
 func (x *AnswerProgress) Reset() {
 	*x = AnswerProgress{}
-	mi := &file_session_v1_session_proto_msgTypes[4]
+	mi := &file_session_v1_session_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -371,7 +467,7 @@ func (x *AnswerProgress) String() string {
 func (*AnswerProgress) ProtoMessage() {}
 
 func (x *AnswerProgress) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[4]
+	mi := &file_session_v1_session_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -384,7 +480,7 @@ func (x *AnswerProgress) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerProgress.ProtoReflect.Descriptor instead.
 func (*AnswerProgress) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{4}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *AnswerProgress) GetAnsweredCount() int32 {
@@ -410,7 +506,7 @@ type GetSessionRequest struct {
 
 func (x *GetSessionRequest) Reset() {
 	*x = GetSessionRequest{}
-	mi := &file_session_v1_session_proto_msgTypes[5]
+	mi := &file_session_v1_session_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -422,7 +518,7 @@ func (x *GetSessionRequest) String() string {
 func (*GetSessionRequest) ProtoMessage() {}
 
 func (x *GetSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[5]
+	mi := &file_session_v1_session_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -435,7 +531,7 @@ func (x *GetSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSessionRequest.ProtoReflect.Descriptor instead.
 func (*GetSessionRequest) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{5}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetSessionRequest) GetSessionId() string {
@@ -455,7 +551,7 @@ type LiveOption struct {
 
 func (x *LiveOption) Reset() {
 	*x = LiveOption{}
-	mi := &file_session_v1_session_proto_msgTypes[6]
+	mi := &file_session_v1_session_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -467,7 +563,7 @@ func (x *LiveOption) String() string {
 func (*LiveOption) ProtoMessage() {}
 
 func (x *LiveOption) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[6]
+	mi := &file_session_v1_session_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -480,7 +576,7 @@ func (x *LiveOption) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LiveOption.ProtoReflect.Descriptor instead.
 func (*LiveOption) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{6}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *LiveOption) GetId() string {
@@ -510,7 +606,7 @@ type LiveQuestion struct {
 
 func (x *LiveQuestion) Reset() {
 	*x = LiveQuestion{}
-	mi := &file_session_v1_session_proto_msgTypes[7]
+	mi := &file_session_v1_session_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -522,7 +618,7 @@ func (x *LiveQuestion) String() string {
 func (*LiveQuestion) ProtoMessage() {}
 
 func (x *LiveQuestion) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[7]
+	mi := &file_session_v1_session_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -535,7 +631,7 @@ func (x *LiveQuestion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LiveQuestion.ProtoReflect.Descriptor instead.
 func (*LiveQuestion) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{7}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *LiveQuestion) GetPosition() int32 {
@@ -590,7 +686,7 @@ type GetSessionResponse struct {
 
 func (x *GetSessionResponse) Reset() {
 	*x = GetSessionResponse{}
-	mi := &file_session_v1_session_proto_msgTypes[8]
+	mi := &file_session_v1_session_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -602,7 +698,7 @@ func (x *GetSessionResponse) String() string {
 func (*GetSessionResponse) ProtoMessage() {}
 
 func (x *GetSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[8]
+	mi := &file_session_v1_session_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -615,7 +711,7 @@ func (x *GetSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSessionResponse.ProtoReflect.Descriptor instead.
 func (*GetSessionResponse) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{8}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetSessionResponse) GetSessionId() string {
@@ -690,7 +786,7 @@ type JoinSessionRequest struct {
 
 func (x *JoinSessionRequest) Reset() {
 	*x = JoinSessionRequest{}
-	mi := &file_session_v1_session_proto_msgTypes[9]
+	mi := &file_session_v1_session_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -702,7 +798,7 @@ func (x *JoinSessionRequest) String() string {
 func (*JoinSessionRequest) ProtoMessage() {}
 
 func (x *JoinSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[9]
+	mi := &file_session_v1_session_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -715,7 +811,7 @@ func (x *JoinSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JoinSessionRequest.ProtoReflect.Descriptor instead.
 func (*JoinSessionRequest) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{9}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *JoinSessionRequest) GetCode() string {
@@ -735,7 +831,7 @@ type JoinSessionResponse struct {
 
 func (x *JoinSessionResponse) Reset() {
 	*x = JoinSessionResponse{}
-	mi := &file_session_v1_session_proto_msgTypes[10]
+	mi := &file_session_v1_session_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -747,7 +843,7 @@ func (x *JoinSessionResponse) String() string {
 func (*JoinSessionResponse) ProtoMessage() {}
 
 func (x *JoinSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[10]
+	mi := &file_session_v1_session_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -760,7 +856,7 @@ func (x *JoinSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JoinSessionResponse.ProtoReflect.Descriptor instead.
 func (*JoinSessionResponse) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{10}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *JoinSessionResponse) GetSessionId() string {
@@ -786,7 +882,7 @@ type StartSessionRequest struct {
 
 func (x *StartSessionRequest) Reset() {
 	*x = StartSessionRequest{}
-	mi := &file_session_v1_session_proto_msgTypes[11]
+	mi := &file_session_v1_session_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -798,7 +894,7 @@ func (x *StartSessionRequest) String() string {
 func (*StartSessionRequest) ProtoMessage() {}
 
 func (x *StartSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[11]
+	mi := &file_session_v1_session_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -811,7 +907,7 @@ func (x *StartSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartSessionRequest.ProtoReflect.Descriptor instead.
 func (*StartSessionRequest) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{11}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *StartSessionRequest) GetSessionId() string {
@@ -832,7 +928,7 @@ type StartSessionResponse struct {
 
 func (x *StartSessionResponse) Reset() {
 	*x = StartSessionResponse{}
-	mi := &file_session_v1_session_proto_msgTypes[12]
+	mi := &file_session_v1_session_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -844,7 +940,7 @@ func (x *StartSessionResponse) String() string {
 func (*StartSessionResponse) ProtoMessage() {}
 
 func (x *StartSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[12]
+	mi := &file_session_v1_session_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -857,7 +953,7 @@ func (x *StartSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartSessionResponse.ProtoReflect.Descriptor instead.
 func (*StartSessionResponse) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{12}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *StartSessionResponse) GetSessionId() string {
@@ -890,7 +986,7 @@ type CloseQuestionRequest struct {
 
 func (x *CloseQuestionRequest) Reset() {
 	*x = CloseQuestionRequest{}
-	mi := &file_session_v1_session_proto_msgTypes[13]
+	mi := &file_session_v1_session_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -902,7 +998,7 @@ func (x *CloseQuestionRequest) String() string {
 func (*CloseQuestionRequest) ProtoMessage() {}
 
 func (x *CloseQuestionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[13]
+	mi := &file_session_v1_session_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -915,7 +1011,7 @@ func (x *CloseQuestionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseQuestionRequest.ProtoReflect.Descriptor instead.
 func (*CloseQuestionRequest) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{13}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CloseQuestionRequest) GetSessionId() string {
@@ -935,7 +1031,7 @@ type CloseQuestionResponse struct {
 
 func (x *CloseQuestionResponse) Reset() {
 	*x = CloseQuestionResponse{}
-	mi := &file_session_v1_session_proto_msgTypes[14]
+	mi := &file_session_v1_session_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -947,7 +1043,7 @@ func (x *CloseQuestionResponse) String() string {
 func (*CloseQuestionResponse) ProtoMessage() {}
 
 func (x *CloseQuestionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[14]
+	mi := &file_session_v1_session_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -960,7 +1056,7 @@ func (x *CloseQuestionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseQuestionResponse.ProtoReflect.Descriptor instead.
 func (*CloseQuestionResponse) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{14}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *CloseQuestionResponse) GetSessionId() string {
@@ -987,7 +1083,7 @@ type SubmitAnswerRequest struct {
 
 func (x *SubmitAnswerRequest) Reset() {
 	*x = SubmitAnswerRequest{}
-	mi := &file_session_v1_session_proto_msgTypes[15]
+	mi := &file_session_v1_session_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -999,7 +1095,7 @@ func (x *SubmitAnswerRequest) String() string {
 func (*SubmitAnswerRequest) ProtoMessage() {}
 
 func (x *SubmitAnswerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[15]
+	mi := &file_session_v1_session_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1012,7 +1108,7 @@ func (x *SubmitAnswerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitAnswerRequest.ProtoReflect.Descriptor instead.
 func (*SubmitAnswerRequest) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{15}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *SubmitAnswerRequest) GetSessionId() string {
@@ -1038,7 +1134,7 @@ type SubmitAnswerResponse struct {
 
 func (x *SubmitAnswerResponse) Reset() {
 	*x = SubmitAnswerResponse{}
-	mi := &file_session_v1_session_proto_msgTypes[16]
+	mi := &file_session_v1_session_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1050,7 +1146,7 @@ func (x *SubmitAnswerResponse) String() string {
 func (*SubmitAnswerResponse) ProtoMessage() {}
 
 func (x *SubmitAnswerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[16]
+	mi := &file_session_v1_session_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1063,7 +1159,7 @@ func (x *SubmitAnswerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitAnswerResponse.ProtoReflect.Descriptor instead.
 func (*SubmitAnswerResponse) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{16}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *SubmitAnswerResponse) GetAccepted() bool {
@@ -1082,7 +1178,7 @@ type NextQuestionRequest struct {
 
 func (x *NextQuestionRequest) Reset() {
 	*x = NextQuestionRequest{}
-	mi := &file_session_v1_session_proto_msgTypes[17]
+	mi := &file_session_v1_session_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1094,7 +1190,7 @@ func (x *NextQuestionRequest) String() string {
 func (*NextQuestionRequest) ProtoMessage() {}
 
 func (x *NextQuestionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[17]
+	mi := &file_session_v1_session_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1107,7 +1203,7 @@ func (x *NextQuestionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NextQuestionRequest.ProtoReflect.Descriptor instead.
 func (*NextQuestionRequest) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{17}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *NextQuestionRequest) GetSessionId() string {
@@ -1128,7 +1224,7 @@ type NextQuestionResponse struct {
 
 func (x *NextQuestionResponse) Reset() {
 	*x = NextQuestionResponse{}
-	mi := &file_session_v1_session_proto_msgTypes[18]
+	mi := &file_session_v1_session_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1140,7 +1236,7 @@ func (x *NextQuestionResponse) String() string {
 func (*NextQuestionResponse) ProtoMessage() {}
 
 func (x *NextQuestionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[18]
+	mi := &file_session_v1_session_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1153,7 +1249,7 @@ func (x *NextQuestionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NextQuestionResponse.ProtoReflect.Descriptor instead.
 func (*NextQuestionResponse) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{18}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *NextQuestionResponse) GetSessionId() string {
@@ -1186,7 +1282,7 @@ type FinishSessionRequest struct {
 
 func (x *FinishSessionRequest) Reset() {
 	*x = FinishSessionRequest{}
-	mi := &file_session_v1_session_proto_msgTypes[19]
+	mi := &file_session_v1_session_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1198,7 +1294,7 @@ func (x *FinishSessionRequest) String() string {
 func (*FinishSessionRequest) ProtoMessage() {}
 
 func (x *FinishSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[19]
+	mi := &file_session_v1_session_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1211,7 +1307,7 @@ func (x *FinishSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FinishSessionRequest.ProtoReflect.Descriptor instead.
 func (*FinishSessionRequest) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{19}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *FinishSessionRequest) GetSessionId() string {
@@ -1231,7 +1327,7 @@ type FinishSessionResponse struct {
 
 func (x *FinishSessionResponse) Reset() {
 	*x = FinishSessionResponse{}
-	mi := &file_session_v1_session_proto_msgTypes[20]
+	mi := &file_session_v1_session_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1243,7 +1339,7 @@ func (x *FinishSessionResponse) String() string {
 func (*FinishSessionResponse) ProtoMessage() {}
 
 func (x *FinishSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[20]
+	mi := &file_session_v1_session_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1256,7 +1352,7 @@ func (x *FinishSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FinishSessionResponse.ProtoReflect.Descriptor instead.
 func (*FinishSessionResponse) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{20}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *FinishSessionResponse) GetSessionId() string {
@@ -1282,7 +1378,7 @@ type WatchSessionRequest struct {
 
 func (x *WatchSessionRequest) Reset() {
 	*x = WatchSessionRequest{}
-	mi := &file_session_v1_session_proto_msgTypes[21]
+	mi := &file_session_v1_session_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1294,7 +1390,7 @@ func (x *WatchSessionRequest) String() string {
 func (*WatchSessionRequest) ProtoMessage() {}
 
 func (x *WatchSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[21]
+	mi := &file_session_v1_session_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1307,7 +1403,7 @@ func (x *WatchSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchSessionRequest.ProtoReflect.Descriptor instead.
 func (*WatchSessionRequest) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{21}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *WatchSessionRequest) GetSessionId() string {
@@ -1333,7 +1429,7 @@ type SessionEvent struct {
 
 func (x *SessionEvent) Reset() {
 	*x = SessionEvent{}
-	mi := &file_session_v1_session_proto_msgTypes[22]
+	mi := &file_session_v1_session_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1345,7 +1441,7 @@ func (x *SessionEvent) String() string {
 func (*SessionEvent) ProtoMessage() {}
 
 func (x *SessionEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[22]
+	mi := &file_session_v1_session_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1358,7 +1454,7 @@ func (x *SessionEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionEvent.ProtoReflect.Descriptor instead.
 func (*SessionEvent) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{22}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *SessionEvent) GetSessionId() string {
@@ -1429,10 +1525,16 @@ const file_session_v1_session_proto_rawDesc = "" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1b\n" +
 	"\tjoin_code\x18\x02 \x01(\tR\bjoinCode\x12.\n" +
-	"\x05state\x18\x03 \x01(\x0e2\x18.session.v1.SessionStateR\x05state\"I\n" +
+	"\x05state\x18\x03 \x01(\x0e2\x18.session.v1.SessionStateR\x05state\"g\n" +
 	"\vParticipant\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12!\n" +
-	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\"G\n" +
+	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12\x1c\n" +
+	"\tconnected\x18\x03 \x01(\bR\tconnected\"Q\n" +
+	"\x12SetPresenceRequest\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1c\n" +
+	"\tconnected\x18\x02 \x01(\bR\tconnected\"\x15\n" +
+	"\x13SetPresenceResponse\"G\n" +
 	"\fRankingEntry\x12!\n" +
 	"\fdisplay_name\x18\x01 \x01(\tR\vdisplayName\x12\x14\n" +
 	"\x05score\x18\x02 \x01(\x01R\x05score\"`\n" +
@@ -1535,7 +1637,7 @@ const file_session_v1_session_proto_rawDesc = "" +
 	"\"SESSION_EVENT_TYPE_QUESTION_OPENED\x10\x04\x12&\n" +
 	"\"SESSION_EVENT_TYPE_QUESTION_CLOSED\x10\x05\x12'\n" +
 	"#SESSION_EVENT_TYPE_SESSION_FINISHED\x10\x06\x12&\n" +
-	"\"SESSION_EVENT_TYPE_ANSWER_PROGRESS\x10\a2\xf5\x05\n" +
+	"\"SESSION_EVENT_TYPE_ANSWER_PROGRESS\x10\a2\xc5\x06\n" +
 	"\x0eSessionService\x12T\n" +
 	"\rCreateSession\x12 .session.v1.CreateSessionRequest\x1a!.session.v1.CreateSessionResponse\x12K\n" +
 	"\n" +
@@ -1545,7 +1647,8 @@ const file_session_v1_session_proto_rawDesc = "" +
 	"\rCloseQuestion\x12 .session.v1.CloseQuestionRequest\x1a!.session.v1.CloseQuestionResponse\x12Q\n" +
 	"\fSubmitAnswer\x12\x1f.session.v1.SubmitAnswerRequest\x1a .session.v1.SubmitAnswerResponse\x12Q\n" +
 	"\fNextQuestion\x12\x1f.session.v1.NextQuestionRequest\x1a .session.v1.NextQuestionResponse\x12T\n" +
-	"\rFinishSession\x12 .session.v1.FinishSessionRequest\x1a!.session.v1.FinishSessionResponse\x12K\n" +
+	"\rFinishSession\x12 .session.v1.FinishSessionRequest\x1a!.session.v1.FinishSessionResponse\x12N\n" +
+	"\vSetPresence\x12\x1e.session.v1.SetPresenceRequest\x1a\x1f.session.v1.SetPresenceResponse\x12K\n" +
 	"\fWatchSession\x12\x1f.session.v1.WatchSessionRequest\x1a\x18.session.v1.SessionEvent0\x01BSZQgithub.com/live-quiz-platform/live-quiz/services/session/api/session/v1;sessionv1b\x06proto3"
 
 var (
@@ -1561,43 +1664,45 @@ func file_session_v1_session_proto_rawDescGZIP() []byte {
 }
 
 var file_session_v1_session_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_session_v1_session_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_session_v1_session_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_session_v1_session_proto_goTypes = []any{
 	(SessionState)(0),             // 0: session.v1.SessionState
 	(SessionEventType)(0),         // 1: session.v1.SessionEventType
 	(*CreateSessionRequest)(nil),  // 2: session.v1.CreateSessionRequest
 	(*CreateSessionResponse)(nil), // 3: session.v1.CreateSessionResponse
 	(*Participant)(nil),           // 4: session.v1.Participant
-	(*RankingEntry)(nil),          // 5: session.v1.RankingEntry
-	(*AnswerProgress)(nil),        // 6: session.v1.AnswerProgress
-	(*GetSessionRequest)(nil),     // 7: session.v1.GetSessionRequest
-	(*LiveOption)(nil),            // 8: session.v1.LiveOption
-	(*LiveQuestion)(nil),          // 9: session.v1.LiveQuestion
-	(*GetSessionResponse)(nil),    // 10: session.v1.GetSessionResponse
-	(*JoinSessionRequest)(nil),    // 11: session.v1.JoinSessionRequest
-	(*JoinSessionResponse)(nil),   // 12: session.v1.JoinSessionResponse
-	(*StartSessionRequest)(nil),   // 13: session.v1.StartSessionRequest
-	(*StartSessionResponse)(nil),  // 14: session.v1.StartSessionResponse
-	(*CloseQuestionRequest)(nil),  // 15: session.v1.CloseQuestionRequest
-	(*CloseQuestionResponse)(nil), // 16: session.v1.CloseQuestionResponse
-	(*SubmitAnswerRequest)(nil),   // 17: session.v1.SubmitAnswerRequest
-	(*SubmitAnswerResponse)(nil),  // 18: session.v1.SubmitAnswerResponse
-	(*NextQuestionRequest)(nil),   // 19: session.v1.NextQuestionRequest
-	(*NextQuestionResponse)(nil),  // 20: session.v1.NextQuestionResponse
-	(*FinishSessionRequest)(nil),  // 21: session.v1.FinishSessionRequest
-	(*FinishSessionResponse)(nil), // 22: session.v1.FinishSessionResponse
-	(*WatchSessionRequest)(nil),   // 23: session.v1.WatchSessionRequest
-	(*SessionEvent)(nil),          // 24: session.v1.SessionEvent
-	(*timestamppb.Timestamp)(nil), // 25: google.protobuf.Timestamp
+	(*SetPresenceRequest)(nil),    // 5: session.v1.SetPresenceRequest
+	(*SetPresenceResponse)(nil),   // 6: session.v1.SetPresenceResponse
+	(*RankingEntry)(nil),          // 7: session.v1.RankingEntry
+	(*AnswerProgress)(nil),        // 8: session.v1.AnswerProgress
+	(*GetSessionRequest)(nil),     // 9: session.v1.GetSessionRequest
+	(*LiveOption)(nil),            // 10: session.v1.LiveOption
+	(*LiveQuestion)(nil),          // 11: session.v1.LiveQuestion
+	(*GetSessionResponse)(nil),    // 12: session.v1.GetSessionResponse
+	(*JoinSessionRequest)(nil),    // 13: session.v1.JoinSessionRequest
+	(*JoinSessionResponse)(nil),   // 14: session.v1.JoinSessionResponse
+	(*StartSessionRequest)(nil),   // 15: session.v1.StartSessionRequest
+	(*StartSessionResponse)(nil),  // 16: session.v1.StartSessionResponse
+	(*CloseQuestionRequest)(nil),  // 17: session.v1.CloseQuestionRequest
+	(*CloseQuestionResponse)(nil), // 18: session.v1.CloseQuestionResponse
+	(*SubmitAnswerRequest)(nil),   // 19: session.v1.SubmitAnswerRequest
+	(*SubmitAnswerResponse)(nil),  // 20: session.v1.SubmitAnswerResponse
+	(*NextQuestionRequest)(nil),   // 21: session.v1.NextQuestionRequest
+	(*NextQuestionResponse)(nil),  // 22: session.v1.NextQuestionResponse
+	(*FinishSessionRequest)(nil),  // 23: session.v1.FinishSessionRequest
+	(*FinishSessionResponse)(nil), // 24: session.v1.FinishSessionResponse
+	(*WatchSessionRequest)(nil),   // 25: session.v1.WatchSessionRequest
+	(*SessionEvent)(nil),          // 26: session.v1.SessionEvent
+	(*timestamppb.Timestamp)(nil), // 27: google.protobuf.Timestamp
 }
 var file_session_v1_session_proto_depIdxs = []int32{
 	0,  // 0: session.v1.CreateSessionResponse.state:type_name -> session.v1.SessionState
-	8,  // 1: session.v1.LiveQuestion.options:type_name -> session.v1.LiveOption
-	25, // 2: session.v1.LiveQuestion.deadline_at:type_name -> google.protobuf.Timestamp
+	10, // 1: session.v1.LiveQuestion.options:type_name -> session.v1.LiveOption
+	27, // 2: session.v1.LiveQuestion.deadline_at:type_name -> google.protobuf.Timestamp
 	0,  // 3: session.v1.GetSessionResponse.state:type_name -> session.v1.SessionState
 	4,  // 4: session.v1.GetSessionResponse.participants:type_name -> session.v1.Participant
-	9,  // 5: session.v1.GetSessionResponse.question:type_name -> session.v1.LiveQuestion
-	5,  // 6: session.v1.GetSessionResponse.ranking:type_name -> session.v1.RankingEntry
+	11, // 5: session.v1.GetSessionResponse.question:type_name -> session.v1.LiveQuestion
+	7,  // 6: session.v1.GetSessionResponse.ranking:type_name -> session.v1.RankingEntry
 	0,  // 7: session.v1.JoinSessionResponse.state:type_name -> session.v1.SessionState
 	0,  // 8: session.v1.StartSessionResponse.state:type_name -> session.v1.SessionState
 	0,  // 9: session.v1.CloseQuestionResponse.state:type_name -> session.v1.SessionState
@@ -1606,29 +1711,31 @@ var file_session_v1_session_proto_depIdxs = []int32{
 	1,  // 12: session.v1.SessionEvent.type:type_name -> session.v1.SessionEventType
 	0,  // 13: session.v1.SessionEvent.state:type_name -> session.v1.SessionState
 	4,  // 14: session.v1.SessionEvent.participants:type_name -> session.v1.Participant
-	9,  // 15: session.v1.SessionEvent.question:type_name -> session.v1.LiveQuestion
-	5,  // 16: session.v1.SessionEvent.ranking:type_name -> session.v1.RankingEntry
-	6,  // 17: session.v1.SessionEvent.answer_progress:type_name -> session.v1.AnswerProgress
+	11, // 15: session.v1.SessionEvent.question:type_name -> session.v1.LiveQuestion
+	7,  // 16: session.v1.SessionEvent.ranking:type_name -> session.v1.RankingEntry
+	8,  // 17: session.v1.SessionEvent.answer_progress:type_name -> session.v1.AnswerProgress
 	2,  // 18: session.v1.SessionService.CreateSession:input_type -> session.v1.CreateSessionRequest
-	7,  // 19: session.v1.SessionService.GetSession:input_type -> session.v1.GetSessionRequest
-	11, // 20: session.v1.SessionService.JoinSession:input_type -> session.v1.JoinSessionRequest
-	13, // 21: session.v1.SessionService.StartSession:input_type -> session.v1.StartSessionRequest
-	15, // 22: session.v1.SessionService.CloseQuestion:input_type -> session.v1.CloseQuestionRequest
-	17, // 23: session.v1.SessionService.SubmitAnswer:input_type -> session.v1.SubmitAnswerRequest
-	19, // 24: session.v1.SessionService.NextQuestion:input_type -> session.v1.NextQuestionRequest
-	21, // 25: session.v1.SessionService.FinishSession:input_type -> session.v1.FinishSessionRequest
-	23, // 26: session.v1.SessionService.WatchSession:input_type -> session.v1.WatchSessionRequest
-	3,  // 27: session.v1.SessionService.CreateSession:output_type -> session.v1.CreateSessionResponse
-	10, // 28: session.v1.SessionService.GetSession:output_type -> session.v1.GetSessionResponse
-	12, // 29: session.v1.SessionService.JoinSession:output_type -> session.v1.JoinSessionResponse
-	14, // 30: session.v1.SessionService.StartSession:output_type -> session.v1.StartSessionResponse
-	16, // 31: session.v1.SessionService.CloseQuestion:output_type -> session.v1.CloseQuestionResponse
-	18, // 32: session.v1.SessionService.SubmitAnswer:output_type -> session.v1.SubmitAnswerResponse
-	20, // 33: session.v1.SessionService.NextQuestion:output_type -> session.v1.NextQuestionResponse
-	22, // 34: session.v1.SessionService.FinishSession:output_type -> session.v1.FinishSessionResponse
-	24, // 35: session.v1.SessionService.WatchSession:output_type -> session.v1.SessionEvent
-	27, // [27:36] is the sub-list for method output_type
-	18, // [18:27] is the sub-list for method input_type
+	9,  // 19: session.v1.SessionService.GetSession:input_type -> session.v1.GetSessionRequest
+	13, // 20: session.v1.SessionService.JoinSession:input_type -> session.v1.JoinSessionRequest
+	15, // 21: session.v1.SessionService.StartSession:input_type -> session.v1.StartSessionRequest
+	17, // 22: session.v1.SessionService.CloseQuestion:input_type -> session.v1.CloseQuestionRequest
+	19, // 23: session.v1.SessionService.SubmitAnswer:input_type -> session.v1.SubmitAnswerRequest
+	21, // 24: session.v1.SessionService.NextQuestion:input_type -> session.v1.NextQuestionRequest
+	23, // 25: session.v1.SessionService.FinishSession:input_type -> session.v1.FinishSessionRequest
+	5,  // 26: session.v1.SessionService.SetPresence:input_type -> session.v1.SetPresenceRequest
+	25, // 27: session.v1.SessionService.WatchSession:input_type -> session.v1.WatchSessionRequest
+	3,  // 28: session.v1.SessionService.CreateSession:output_type -> session.v1.CreateSessionResponse
+	12, // 29: session.v1.SessionService.GetSession:output_type -> session.v1.GetSessionResponse
+	14, // 30: session.v1.SessionService.JoinSession:output_type -> session.v1.JoinSessionResponse
+	16, // 31: session.v1.SessionService.StartSession:output_type -> session.v1.StartSessionResponse
+	18, // 32: session.v1.SessionService.CloseQuestion:output_type -> session.v1.CloseQuestionResponse
+	20, // 33: session.v1.SessionService.SubmitAnswer:output_type -> session.v1.SubmitAnswerResponse
+	22, // 34: session.v1.SessionService.NextQuestion:output_type -> session.v1.NextQuestionResponse
+	24, // 35: session.v1.SessionService.FinishSession:output_type -> session.v1.FinishSessionResponse
+	6,  // 36: session.v1.SessionService.SetPresence:output_type -> session.v1.SetPresenceResponse
+	26, // 37: session.v1.SessionService.WatchSession:output_type -> session.v1.SessionEvent
+	28, // [28:38] is the sub-list for method output_type
+	18, // [18:28] is the sub-list for method input_type
 	18, // [18:18] is the sub-list for extension type_name
 	18, // [18:18] is the sub-list for extension extendee
 	0,  // [0:18] is the sub-list for field type_name
@@ -1645,7 +1752,7 @@ func file_session_v1_session_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_session_v1_session_proto_rawDesc), len(file_session_v1_session_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   23,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

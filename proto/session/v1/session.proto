@@ -38,7 +38,15 @@ message CreateSessionResponse {
 message Participant {
   string user_id = 1;
   string display_name = 2;
+  bool connected = 3;
 }
+
+message SetPresenceRequest {
+  string session_id = 1;
+  bool connected = 2;
+}
+
+message SetPresenceResponse {}
 
 message RankingEntry {
   string display_name = 1;
@@ -159,5 +167,6 @@ service SessionService {
   rpc SubmitAnswer(SubmitAnswerRequest) returns (SubmitAnswerResponse);
   rpc NextQuestion(NextQuestionRequest) returns (NextQuestionResponse);
   rpc FinishSession(FinishSessionRequest) returns (FinishSessionResponse);
+  rpc SetPresence(SetPresenceRequest) returns (SetPresenceResponse);
   rpc WatchSession(WatchSessionRequest) returns (stream SessionEvent);
 }
