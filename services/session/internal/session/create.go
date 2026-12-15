@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
@@ -36,6 +37,8 @@ type SessionStore interface {
 	ParticipantStore
 	GetByID(ctx context.Context, sessionID string) (Session, error)
 	GetByJoinCode(ctx context.Context, code string) (Session, error)
+	HasConnectedParticipant(ctx context.Context, sessionID string) (bool, error)
+	OpenFirstQuestion(ctx context.Context, sessionID string, deadline time.Time) (Session, error)
 }
 
 type ParticipantStore interface {

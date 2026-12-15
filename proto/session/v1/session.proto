@@ -17,6 +17,7 @@ enum SessionEventType {
   SESSION_EVENT_TYPE_SNAPSHOT = 1;
   SESSION_EVENT_TYPE_STATE_CHANGED = 2;
   SESSION_EVENT_TYPE_PARTICIPANT_JOINED = 3;
+  SESSION_EVENT_TYPE_QUESTION_OPENED = 4;
 }
 
 message CreateSessionRequest {
@@ -54,6 +55,16 @@ message JoinSessionResponse {
   SessionState state = 2;
 }
 
+message StartSessionRequest {
+  string session_id = 1;
+}
+
+message StartSessionResponse {
+  string session_id = 1;
+  SessionState state = 2;
+  int32 current_question_position = 3;
+}
+
 message WatchSessionRequest {
   string session_id = 1;
 }
@@ -70,5 +81,6 @@ service SessionService {
   rpc CreateSession(CreateSessionRequest) returns (CreateSessionResponse);
   rpc GetSession(GetSessionRequest) returns (GetSessionResponse);
   rpc JoinSession(JoinSessionRequest) returns (JoinSessionResponse);
+  rpc StartSession(StartSessionRequest) returns (StartSessionResponse);
   rpc WatchSession(WatchSessionRequest) returns (stream SessionEvent);
 }

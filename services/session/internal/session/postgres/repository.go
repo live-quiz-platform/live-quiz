@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -293,6 +294,76 @@ func (r *Repository) HasParticipant(ctx context.Context, sessionID, userID strin
 		return false, fmt.Errorf("check participant: %w", err)
 	}
 	return joined, nil
+}
+
+func (r *Repository) HasConnectedParticipant(ctx context.Context, sessionID string) (bool, error) {
+	var connected bool
+	err := r.pool.QueryRow(
+		ctx,
+		`SELECT EXISTS (
+			SELECT 1
+			FROM session_participants
+			WHERE session_id = $1 AND connected = TRUE
+		)`,
+		sessionID,
+	).Scan(&connected)
+	if err != nil {
+		return false, fmt.Errorf("check connected participant: %w", err)
+	}
+	return connected, nil
+}
+
+func (r *Repository) OpenFirstQuestion(ctx context.Context, sessionID string, deadline time.Time) (session.Session, error) {
+	var item session.Session
+	err := r.pool.QueryRow(
+		ctx,
+		`UPDATE sessions
+		 SET state = $2,
+		     current_question_position = 1,
+		     deadline_at = $3
+		 WHERE id = $1
+		   AND state = $4
+		   AND EXISTS (
+		     SELECT 1
+		     FROM session_participants
+		     WHERE session_id = $1 AND connected = TRUE
+		   )
+		 RETURNING
+		   id::text,
+		   owner_id,
+		   source_quiz_id,
+		   title,
+		   join_code,
+		   state,
+		   time_per_question_seconds,
+		   speed_bonus_enabled,
+		   current_question_position,
+		   deadline_at,
+		   created_at`,
+		sessionID,
+		session.StateQuestionOpen,
+		deadline,
+		session.StateLobby,
+	).Scan(
+		&item.ID,
+		&item.OwnerID,
+		&item.SourceQuizID,
+		&item.Title,
+		&item.JoinCode,
+		&item.State,
+		&item.TimePerQuestionSeconds,
+		&item.SpeedBonusEnabled,
+		&item.CurrentQuestionPosition,
+		&item.DeadlineAt,
+		&item.CreatedAt,
+	)
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return session.Session{}, err
+		}
+		return session.Session{}, fmt.Errorf("open first question: %w", err)
+	}
+	return item, nil
 }
 
 func (r *Repository) JoinCodeHeld(ctx context.Context, code string) (bool, error) {

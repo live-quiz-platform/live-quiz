@@ -119,6 +119,8 @@ func sessionEvent(event session.Event) *sessionv1.SessionEvent {
 		eventType = sessionv1.SessionEventType_SESSION_EVENT_TYPE_STATE_CHANGED
 	case session.EventParticipantJoined:
 		eventType = sessionv1.SessionEventType_SESSION_EVENT_TYPE_PARTICIPANT_JOINED
+	case session.EventQuestionOpened:
+		eventType = sessionv1.SessionEventType_SESSION_EVENT_TYPE_QUESTION_OPENED
 	}
 
 	return &sessionv1.SessionEvent{
@@ -170,6 +172,35 @@ func (s *Server) CreateSession(
 		SessionId: item.ID,
 		JoinCode:  item.JoinCode,
 		State:     sessionState(item.State),
+	}, nil
+}
+
+func (s *Server) StartSession(
+	ctx context.Context,
+	req *sessionv1.StartSessionRequest,
+) (*sessionv1.StartSessionResponse, error) {
+	userID, role := callerFromContext(ctx)
+	item, err := session.StartSession(ctx, s.store, userID, role, req.GetSessionId())
+	if err != nil {
+		return nil, err
+	}
+
+	s.PublishSessionEvent(session.Event{
+		SessionID: item.ID,
+		Type:      session.EventQuestionOpened,
+		State:     item.State,
+		JoinCode:  item.JoinCode,
+	})
+
+	position := int32(0)
+	if item.CurrentQuestionPosition != nil {
+		position = int32(*item.CurrentQuestionPosition)
+	}
+
+	return &sessionv1.StartSessionResponse{
+		SessionId:               item.ID,
+		State:                   sessionState(item.State),
+		CurrentQuestionPosition: position,
 	}, nil
 }
 
