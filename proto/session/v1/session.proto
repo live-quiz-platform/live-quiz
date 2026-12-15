@@ -12,6 +12,12 @@ enum SessionState {
   SESSION_STATE_FINISHED = 4;
 }
 
+enum SessionEventType {
+  SESSION_EVENT_TYPE_UNSPECIFIED = 0;
+  SESSION_EVENT_TYPE_SNAPSHOT = 1;
+  SESSION_EVENT_TYPE_STATE_CHANGED = 2;
+}
+
 message CreateSessionRequest {
   string quiz_id = 1;
 }
@@ -38,7 +44,21 @@ message GetSessionResponse {
   repeated Participant participants = 4;
 }
 
+message WatchSessionRequest {
+  string session_id = 1;
+}
+
+message SessionEvent {
+  string session_id = 1;
+  SessionEventType type = 2;
+  SessionState state = 3;
+  string join_code = 4;
+  repeated Participant participants = 5;
+}
+
 service SessionService {
   rpc CreateSession(CreateSessionRequest) returns (CreateSessionResponse);
   rpc GetSession(GetSessionRequest) returns (GetSessionResponse);
+  // Owner professor may subscribe now. Joined-participant subscribe is added in #264.
+  rpc WatchSession(WatchSessionRequest) returns (stream SessionEvent);
 }

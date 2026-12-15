@@ -143,7 +143,10 @@ func startSessionServer(
 	)
 
 	listener := bufconn.Listen(bufSize)
-	grpcServer := grpc.NewServer(grpc.UnaryInterceptor(IdentityInterceptor))
+	grpcServer := grpc.NewServer(
+		grpc.UnaryInterceptor(IdentityInterceptor),
+		grpc.StreamInterceptor(StreamIdentityInterceptor),
+	)
 	sessionv1.RegisterSessionServiceServer(grpcServer, sessionServer)
 	go func() {
 		_ = grpcServer.Serve(listener)

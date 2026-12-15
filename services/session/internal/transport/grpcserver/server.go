@@ -17,6 +17,7 @@ type Server struct {
 	users   session.UserLookup
 	quizzes session.QuizSource
 	store   session.SessionStore
+	hub     *session.Hub
 }
 
 func NewServer(
@@ -28,6 +29,94 @@ func NewServer(
 		users:   users,
 		quizzes: quizzes,
 		store:   store,
+		hub:     session.NewHub(),
+	}
+}
+
+func (s *Server) PublishSessionEvent(event session.Event) {
+	if s.hub == nil {
+		return
+	}
+	s.hub.Publish(event)
+}
+
+func StreamIdentityInterceptor(
+	srv any,
+	ss grpc.ServerStream,
+	info *grpc.StreamServerInfo,
+	handler grpc.StreamHandler,
+) error {
+	if strings.HasPrefix(info.FullMethod, "/grpc.health.v1.") {
+		return handler(srv, ss)
+	}
+
+	userID, role := callerFromContext(ss.Context())
+	if userID == "" || role == "" {
+		return status.Error(codes.PermissionDenied, "missing caller identity")
+	}
+
+	return handler(srv, ss)
+}
+
+// WatchSession allows the owner professor to subscribe.
+// Joined-participant subscribe is added in #264. Join is not part of this slice.
+func (s *Server) WatchSession(
+	req *sessionv1.WatchSessionRequest,
+	stream sessionv1.SessionService_WatchSessionServer,
+) error {
+	userID, role := callerFromContext(stream.Context())
+	item, err := session.GetSession(stream.Context(), s.store, userID, role, req.GetSessionId())
+	if err != nil {
+		return err
+	}
+
+	events, unsubscribe := s.hub.Subscribe(item.ID)
+	defer unsubscribe()
+
+	if err := stream.Send(sessionEvent(session.Event{
+		SessionID: item.ID,
+		Type:      session.EventSnapshot,
+		State:     item.State,
+		JoinCode:  item.JoinCode,
+	})); err != nil {
+		return err
+	}
+
+	for {
+		select {
+		case <-stream.Context().Done():
+			return stream.Context().Err()
+		case event := <-events:
+			if err := stream.Send(sessionEvent(event)); err != nil {
+				return err
+			}
+		}
+	}
+}
+
+func sessionEvent(event session.Event) *sessionv1.SessionEvent {
+	participants := make([]*sessionv1.Participant, 0, len(event.Participants))
+	for _, participant := range event.Participants {
+		participants = append(participants, &sessionv1.Participant{
+			UserId:      participant.UserID,
+			DisplayName: participant.DisplayName,
+		})
+	}
+
+	eventType := sessionv1.SessionEventType_SESSION_EVENT_TYPE_UNSPECIFIED
+	switch event.Type {
+	case session.EventSnapshot:
+		eventType = sessionv1.SessionEventType_SESSION_EVENT_TYPE_SNAPSHOT
+	case session.EventStateChanged:
+		eventType = sessionv1.SessionEventType_SESSION_EVENT_TYPE_STATE_CHANGED
+	}
+
+	return &sessionv1.SessionEvent{
+		SessionId:    event.SessionID,
+		Type:         eventType,
+		State:        sessionState(event.State),
+		JoinCode:     event.JoinCode,
+		Participants: participants,
 	}
 }
 

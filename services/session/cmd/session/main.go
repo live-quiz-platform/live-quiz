@@ -134,6 +134,7 @@ func newGRPCServer(cfg config.GRPCConfig) (*grpc.Server, *health.Server, error) 
 	grpcServer := grpc.NewServer(
 		grpc.Creds(transportCredentials),
 		grpc.UnaryInterceptor(grpcserver.IdentityInterceptor),
+		grpc.StreamInterceptor(grpcserver.StreamIdentityInterceptor),
 	)
 
 	healthServer := health.NewServer()
