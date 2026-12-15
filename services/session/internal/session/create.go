@@ -41,6 +41,7 @@ type SessionStore interface {
 type ParticipantStore interface {
 	SaveParticipant(ctx context.Context, sessionID string, participant Participant) error
 	ListParticipants(ctx context.Context, sessionID string) ([]Participant, error)
+	HasParticipant(ctx context.Context, sessionID, userID string) (bool, error)
 }
 
 type randomJoinCodeSource struct{}

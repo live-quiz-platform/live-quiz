@@ -69,7 +69,6 @@ message SessionEvent {
 service SessionService {
   rpc CreateSession(CreateSessionRequest) returns (CreateSessionResponse);
   rpc GetSession(GetSessionRequest) returns (GetSessionResponse);
-  // Owner professor may subscribe now. Joined-participant subscribe is added in #264.
   rpc JoinSession(JoinSessionRequest) returns (JoinSessionResponse);
   rpc WatchSession(WatchSessionRequest) returns (stream SessionEvent);
 }

@@ -58,14 +58,13 @@ func StreamIdentityInterceptor(
 	return handler(srv, ss)
 }
 
-// WatchSession allows the owner professor to subscribe.
-// Joined-participant subscribe is added in #264. Join is not part of this slice.
+// WatchSession allows the owner professor and a joined participant to subscribe.
 func (s *Server) WatchSession(
 	req *sessionv1.WatchSessionRequest,
 	stream sessionv1.SessionService_WatchSessionServer,
 ) error {
 	userID, role := callerFromContext(stream.Context())
-	item, err := session.GetSession(stream.Context(), s.store, userID, role, req.GetSessionId())
+	item, err := session.SessionForWatch(stream.Context(), s.store, userID, role, req.GetSessionId())
 	if err != nil {
 		return err
 	}

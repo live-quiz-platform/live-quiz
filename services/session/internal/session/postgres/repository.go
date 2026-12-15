@@ -277,6 +277,24 @@ func (r *Repository) ListParticipants(ctx context.Context, sessionID string) ([]
 	return participants, nil
 }
 
+func (r *Repository) HasParticipant(ctx context.Context, sessionID, userID string) (bool, error) {
+	var joined bool
+	err := r.pool.QueryRow(
+		ctx,
+		`SELECT EXISTS (
+			SELECT 1
+			FROM session_participants
+			WHERE session_id = $1 AND user_id = $2
+		)`,
+		sessionID,
+		userID,
+	).Scan(&joined)
+	if err != nil {
+		return false, fmt.Errorf("check participant: %w", err)
+	}
+	return joined, nil
+}
+
 func (r *Repository) JoinCodeHeld(ctx context.Context, code string) (bool, error) {
 	var held bool
 	err := r.pool.QueryRow(
