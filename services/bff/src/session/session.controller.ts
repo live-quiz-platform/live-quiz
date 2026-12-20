@@ -11,6 +11,7 @@ import {
 import { AccessTokenVerifier } from '../users/access-token.verifier';
 import { CreateSessionDto } from './dto/create-session.dto';
 import { JoinSessionDto } from './dto/join-session.dto';
+import { SubmitAnswerDto } from './dto/submit-answer.dto';
 import { CallerIdentity } from './session.client';
 import { SessionService } from './session.service';
 
@@ -78,6 +79,20 @@ export class SessionController {
     @Param('id') id: string,
   ) {
     return this.sessionService.nextQuestion(this.identity(authorization), id);
+  }
+
+  @Post('sessions/:id/answers')
+  @HttpCode(HttpStatus.OK)
+  submitAnswer(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('id') id: string,
+    @Body() body: SubmitAnswerDto,
+  ) {
+    return this.sessionService.submitAnswer(
+      this.identity(authorization),
+      id,
+      body.optionIds,
+    );
   }
 
   private identity(authorization?: string): CallerIdentity {
