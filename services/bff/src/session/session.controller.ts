@@ -1,0 +1,46 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+} from '@nestjs/common';
+import { AccessTokenVerifier } from '../users/access-token.verifier';
+import { CreateSessionDto } from './dto/create-session.dto';
+import { CallerIdentity } from './session.client';
+import { SessionService } from './session.service';
+
+@Controller()
+export class SessionController {
+  constructor(
+    private readonly sessionService: SessionService,
+    private readonly accessTokenVerifier: AccessTokenVerifier,
+  ) {}
+
+  @Post('sessions')
+  @HttpCode(HttpStatus.CREATED)
+  createSession(
+    @Headers('authorization') authorization: string | undefined,
+    @Body() body: CreateSessionDto,
+  ) {
+    return this.sessionService.createSession(
+      this.identity(authorization),
+      body.quizId,
+    );
+  }
+
+  @Get('sessions/:id')
+  getSession(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('id') id: string,
+  ) {
+    return this.sessionService.getSession(this.identity(authorization), id);
+  }
+
+  private identity(authorization?: string): CallerIdentity {
+    return this.accessTokenVerifier.verifyAuthorizationHeader(authorization);
+  }
+}

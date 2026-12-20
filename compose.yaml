@@ -367,18 +367,25 @@ services:
       QUIZ_BANK_GRPC_URL: ${QUIZ_BANK_GRPC_URL:-quiz-bank:50052}
       COURSE_GRPC_URL: ${COURSE_GRPC_URL:-course:50053}
       COURSE_PROTO_PATH: /app/proto/course/v1/course.proto
+      SESSION_GRPC_URL: ${SESSION_GRPC_URL:-session:50054}
+      SESSION_TLS_CA_FILE: ${SESSION_TLS_CA_FILE:-/run/session-tls/ca.crt}
+      SESSION_TLS_SERVER_NAME: ${SESSION_TLS_SERVER_NAME:-session}
+      SESSION_PROTO_PATH: /app/proto/session/v1/session.proto
 
     ports:
       - "${BFF_PORT:-3001}:3001"
 
     volumes:
       - identity_tls:/run/identity-tls:ro
+      - session_tls:/run/session-tls:ro
 
     depends_on:
       identity:
         condition: service_healthy
       course:
         condition: service_started
+      session:
+        condition: service_healthy
 
     healthcheck:
       test:
