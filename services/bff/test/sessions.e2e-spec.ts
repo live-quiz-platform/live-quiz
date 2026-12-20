@@ -421,4 +421,44 @@ describe('Sessions HTTP (e2e)', () => {
 
     expect(response.body.message).toBe('question is closed');
   });
+
+  it('lets the owner professor finish the session', async () => {
+    sessionClient.finishSession.mockResolvedValue({
+      sessionId: 'session-1',
+      state: 'finished',
+    });
+
+    await request(app.getHttpServer())
+      .post('/api/sessions/session-1/finish')
+      .set('Authorization', authHeader(teacher))
+      .expect(200)
+      .expect({ sessionId: 'session-1', state: 'finished' });
+
+    expect(sessionClient.finishSession).toHaveBeenCalledWith(
+      teacher,
+      'session-1',
+    );
+  });
+
+  it('does not let a student finish the session', async () => {
+    await request(app.getHttpServer())
+      .post('/api/sessions/session-1/finish')
+      .set('Authorization', authHeader(student))
+      .expect(403);
+
+    expect(sessionClient.finishSession).not.toHaveBeenCalled();
+  });
+
+  it('maps finish before the last question is closed to 412', async () => {
+    sessionClient.finishSession.mockRejectedValue(
+      new PreconditionFailedException('session is not ready to finish'),
+    );
+
+    const response = await request(app.getHttpServer())
+      .post('/api/sessions/session-1/finish')
+      .set('Authorization', authHeader(teacher))
+      .expect(412);
+
+    expect(response.body.message).toBe('session is not ready to finish');
+  });
 });
