@@ -229,4 +229,68 @@ describe('Sessions HTTP (e2e)', () => {
 
     expect(response.body.message).toBe('permission denied');
   });
+
+  it('lets a student join a lobby session with a code', async () => {
+    sessionClient.joinSession.mockResolvedValue({
+      sessionId: 'session-1',
+      state: 'lobby',
+    });
+
+    await request(app.getHttpServer())
+      .post('/api/sessions/join')
+      .set('Authorization', authHeader(student))
+      .send({ code: 'AB3DEF' })
+      .expect(200)
+      .expect({ sessionId: 'session-1', state: 'lobby' });
+
+    expect(sessionClient.joinSession).toHaveBeenCalledWith(student, 'AB3DEF');
+  });
+
+  it('does not let a professor join with a code', async () => {
+    await request(app.getHttpServer())
+      .post('/api/sessions/join')
+      .set('Authorization', authHeader(teacher))
+      .send({ code: 'AB3DEF' })
+      .expect(403);
+
+    expect(sessionClient.joinSession).not.toHaveBeenCalled();
+  });
+
+  it('returns 400 when join is missing code', async () => {
+    await request(app.getHttpServer())
+      .post('/api/sessions/join')
+      .set('Authorization', authHeader(student))
+      .send({})
+      .expect(400);
+
+    expect(sessionClient.joinSession).not.toHaveBeenCalled();
+  });
+
+  it('maps an unknown join code to 404', async () => {
+    sessionClient.joinSession.mockRejectedValue(
+      new NotFoundException('session not found'),
+    );
+
+    const response = await request(app.getHttpServer())
+      .post('/api/sessions/join')
+      .set('Authorization', authHeader(student))
+      .send({ code: 'ZZZZZZ' })
+      .expect(404);
+
+    expect(response.body.message).toBe('session not found');
+  });
+
+  it('maps a started session or duplicate join to 412', async () => {
+    sessionClient.joinSession.mockRejectedValue(
+      new PreconditionFailedException('session is not in lobby'),
+    );
+
+    const response = await request(app.getHttpServer())
+      .post('/api/sessions/join')
+      .set('Authorization', authHeader(student))
+      .send({ code: 'AB3DEF' })
+      .expect(412);
+
+    expect(response.body.message).toBe('session is not in lobby');
+  });
 });
