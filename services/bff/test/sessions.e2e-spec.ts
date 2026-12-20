@@ -371,4 +371,54 @@ describe('Sessions HTTP (e2e)', () => {
 
     expect(response.body.message).toBe('session is not in lobby');
   });
+
+  it('lets a participant submit optionIds and returns accepted without a score', async () => {
+    sessionClient.submitAnswer.mockResolvedValue({ accepted: true });
+
+    const response = await request(app.getHttpServer())
+      .post('/api/sessions/session-1/answers')
+      .set('Authorization', authHeader(student))
+      .send({ optionIds: ['opt-1'] })
+      .expect(200)
+      .expect({ accepted: true });
+
+    expect(response.body.score).toBeUndefined();
+    expect(sessionClient.submitAnswer).toHaveBeenCalledWith(student, 'session-1', [
+      'opt-1',
+    ]);
+  });
+
+  it('does not let a professor submit an answer', async () => {
+    await request(app.getHttpServer())
+      .post('/api/sessions/session-1/answers')
+      .set('Authorization', authHeader(teacher))
+      .send({ optionIds: ['opt-1'] })
+      .expect(403);
+
+    expect(sessionClient.submitAnswer).not.toHaveBeenCalled();
+  });
+
+  it('returns 400 when answers are missing optionIds', async () => {
+    await request(app.getHttpServer())
+      .post('/api/sessions/session-1/answers')
+      .set('Authorization', authHeader(student))
+      .send({})
+      .expect(400);
+
+    expect(sessionClient.submitAnswer).not.toHaveBeenCalled();
+  });
+
+  it('maps a late or duplicate answer to 412', async () => {
+    sessionClient.submitAnswer.mockRejectedValue(
+      new PreconditionFailedException('question is closed'),
+    );
+
+    const response = await request(app.getHttpServer())
+      .post('/api/sessions/session-1/answers')
+      .set('Authorization', authHeader(student))
+      .send({ optionIds: ['opt-1'] })
+      .expect(412);
+
+    expect(response.body.message).toBe('question is closed');
+  });
 });
