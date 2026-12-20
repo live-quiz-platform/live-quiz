@@ -81,6 +81,15 @@ export class SessionController {
     return this.sessionService.nextQuestion(this.identity(authorization), id);
   }
 
+  @Post('sessions/:id/finish')
+  @HttpCode(HttpStatus.OK)
+  finishSession(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('id') id: string,
+  ) {
+    return this.sessionService.finishSession(this.identity(authorization), id);
+  }
+
   @Post('sessions/:id/answers')
   @HttpCode(HttpStatus.OK)
   submitAnswer(
