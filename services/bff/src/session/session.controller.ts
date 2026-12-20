@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { AccessTokenVerifier } from '../users/access-token.verifier';
 import { CreateSessionDto } from './dto/create-session.dto';
+import { JoinSessionDto } from './dto/join-session.dto';
 import { CallerIdentity } from './session.client';
 import { SessionService } from './session.service';
 
@@ -29,6 +30,18 @@ export class SessionController {
     return this.sessionService.createSession(
       this.identity(authorization),
       body.quizId,
+    );
+  }
+
+  @Post('sessions/join')
+  @HttpCode(HttpStatus.OK)
+  joinSession(
+    @Headers('authorization') authorization: string | undefined,
+    @Body() body: JoinSessionDto,
+  ) {
+    return this.sessionService.joinSession(
+      this.identity(authorization),
+      body.code,
     );
   }
 
