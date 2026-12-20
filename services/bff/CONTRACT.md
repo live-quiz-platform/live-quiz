@@ -311,6 +311,137 @@ Acestea asteapta RPC-uri / modele in microservicii; BFF nu le fakeneste:
 
 ---
 
+## Sessions
+
+Toate rutele de sesiune cer `Authorization: Bearer <accessToken>`.
+BFF verifica JWT local si trimite `x-user-id` / `x-user-role` catre session (`professor` sau `student`, neschimbat).
+
+| Method | Path | Rol | Note |
+|--------|------|-----|------|
+| `POST` | `/api/sessions` | `professor` | `201`; body: `{ "quizId" }` |
+| `GET` | `/api/sessions/:id` | `professor` owner | stare, cod, participanti, intrebarea curenta fara `isCorrect` |
+| `POST` | `/api/sessions/join` | `student` | `200`; body: `{ "code" }` |
+| `POST` | `/api/sessions/:id/start` | `professor` owner | `200` |
+| `POST` | `/api/sessions/:id/close-question` | `professor` owner | `200` |
+| `POST` | `/api/sessions/:id/next` | `professor` owner | `200` |
+| `POST` | `/api/sessions/:id/finish` | `professor` owner | `200` |
+| `POST` | `/api/sessions/:id/answers` | `student` participant | `200`; body: `{ "optionIds": ["..."] }`; raspuns `{ "accepted": true }`, fara scor |
+
+Live: `WS /api/sessions/:id/live?token=<accessToken>` (sau header `Authorization: Bearer`).
+BFF deschide `WatchSession` si retrimite evenimentele JSON. Profesorul si participantii pot subscrie.
+
+#### Success shapes
+
+```json
+{
+  "sessionId": "session-1",
+  "joinCode": "AB3DEF",
+  "state": "lobby"
+}
+```
+
+```json
+{
+  "sessionId": "session-1",
+  "joinCode": "AB3DEF",
+  "state": "lobby",
+  "participants": [
+    { "userId": "student-1", "displayName": "Ana" }
+  ],
+  "question": {
+    "position": 1,
+    "text": "2+2?",
+    "type": "SINGLE_CHOICE",
+    "options": [
+      { "id": "opt-1", "text": "3" },
+      { "id": "opt-2", "text": "4" }
+    ],
+    "deadlineAt": "2026-12-20T12:00:00.000Z"
+  }
+}
+```
+
+`question` lipseste in lobby. `state`: `lobby` | `question_open` | `question_closed` | `finished`.
+
+Join:
+
+```json
+{ "sessionId": "session-1", "state": "lobby" }
+```
+
+Start / next:
+
+```json
+{
+  "sessionId": "session-1",
+  "state": "question_open",
+  "currentQuestionPosition": 1
+}
+```
+
+Eveniment WS:
+
+```json
+{
+  "sessionId": "session-1",
+  "type": "participant_joined",
+  "state": "lobby",
+  "joinCode": "AB3DEF",
+  "participants": [
+    { "userId": "student-1", "displayName": "Ana" }
+  ]
+}
+```
+
+`type`: `snapshot` | `state_changed` | `participant_joined` | `question_opened` | `question_closed` | `session_finished`.
+`question_opened` include `question` fara flag-uri de corectitudine. Alegerea studentului nu e publicata pe WS.
+
+#### Errors (sessions)
+
+| Status | Cand |
+|--------|------|
+| `400` | validare BFF sau `INVALID_ARGUMENT` |
+| `401` | Bearer / token WS lipsa sau JWT invalid |
+| `403` | rol nepermis pe BFF sau `PERMISSION_DENIED` din session |
+| `404` | quiz, sesiune sau cod inexistente |
+| `412` | preconditie: quiz gol, sesiune nu e in lobby, join duplicat, comanda in starea gresita, raspuns tarziu / duplicat / optiune invalida, finish inainte de ultima intrebare inchisa |
+| `503` / `502` | session indisponibil / eroare generica |
+
+#### Exemple
+
+```bash
+# profesor: creeaza lobby
+curl -s -X POST http://localhost:3001/api/sessions \
+  -H 'Authorization: Bearer ACCESS_TOKEN' \
+  -H 'Content-Type: application/json' \
+  -d '{"quizId":"REPLACE_WITH_QUIZ_ID"}'
+
+# student: intra cu codul
+curl -s -X POST http://localhost:3001/api/sessions/join \
+  -H 'Authorization: Bearer ACCESS_TOKEN' \
+  -H 'Content-Type: application/json' \
+  -d '{"code":"AB3DEF"}'
+
+# student: trimite raspuns
+curl -s -X POST http://localhost:3001/api/sessions/SESSION_ID/answers \
+  -H 'Authorization: Bearer ACCESS_TOKEN' \
+  -H 'Content-Type: application/json' \
+  -d '{"optionIds":["OPTION_ID"]}'
+```
+
+### Blocaje sesiune (inca fara rute BFF)
+
+Asteapta RPC-uri pe session care nu sunt pe `main`; BFF nu le inventeaza:
+
+| Nevoie FE | Ce lipseste pe session `main` | Ticket |
+|-----------|-------------------------------|--------|
+| Clasament dupa finish | `ranking` pe `GetSession` / `session_finished` | [PR #296](https://github.com/live-quiz-platform/live-quiz/pull/296) |
+| Contor profesor `answeredCount` / `connectedCount` | `answer_progress` | PR #296 |
+| Reconectare student | `SetPresence`, `GetSession` pentru participant, `remainingMs`, `alreadyAnswered`, `optionIds` | PR #296 |
+| Programare | `ScheduleSession`, `OpenLobby`, `ListScheduledSessions` | [PR #297](https://github.com/live-quiz-platform/live-quiz/pull/297) |
+
+---
+
 ## Exemple curl
 
 ```bash
