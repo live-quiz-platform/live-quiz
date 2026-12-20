@@ -293,4 +293,82 @@ describe('Sessions HTTP (e2e)', () => {
 
     expect(response.body.message).toBe('session is not in lobby');
   });
+
+  it('lets the owner professor start, close and advance the session', async () => {
+    sessionClient.startSession.mockResolvedValue({
+      sessionId: 'session-1',
+      state: 'question_open',
+      currentQuestionPosition: 1,
+    });
+    sessionClient.closeQuestion.mockResolvedValue({
+      sessionId: 'session-1',
+      state: 'question_closed',
+    });
+    sessionClient.nextQuestion.mockResolvedValue({
+      sessionId: 'session-1',
+      state: 'question_open',
+      currentQuestionPosition: 2,
+    });
+
+    await request(app.getHttpServer())
+      .post('/api/sessions/session-1/start')
+      .set('Authorization', authHeader(teacher))
+      .expect(200)
+      .expect({
+        sessionId: 'session-1',
+        state: 'question_open',
+        currentQuestionPosition: 1,
+      });
+
+    await request(app.getHttpServer())
+      .post('/api/sessions/session-1/close-question')
+      .set('Authorization', authHeader(teacher))
+      .expect(200)
+      .expect({ sessionId: 'session-1', state: 'question_closed' });
+
+    await request(app.getHttpServer())
+      .post('/api/sessions/session-1/next')
+      .set('Authorization', authHeader(teacher))
+      .expect(200)
+      .expect({
+        sessionId: 'session-1',
+        state: 'question_open',
+        currentQuestionPosition: 2,
+      });
+
+    expect(sessionClient.startSession).toHaveBeenCalledWith(
+      teacher,
+      'session-1',
+    );
+    expect(sessionClient.closeQuestion).toHaveBeenCalledWith(
+      teacher,
+      'session-1',
+    );
+    expect(sessionClient.nextQuestion).toHaveBeenCalledWith(
+      teacher,
+      'session-1',
+    );
+  });
+
+  it('does not let a student start the session', async () => {
+    await request(app.getHttpServer())
+      .post('/api/sessions/session-1/start')
+      .set('Authorization', authHeader(student))
+      .expect(403);
+
+    expect(sessionClient.startSession).not.toHaveBeenCalled();
+  });
+
+  it('maps a start command in the wrong state to 412', async () => {
+    sessionClient.startSession.mockRejectedValue(
+      new PreconditionFailedException('session is not in lobby'),
+    );
+
+    const response = await request(app.getHttpServer())
+      .post('/api/sessions/session-1/start')
+      .set('Authorization', authHeader(teacher))
+      .expect(412);
+
+    expect(response.body.message).toBe('session is not in lobby');
+  });
 });
