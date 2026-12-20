@@ -111,29 +111,55 @@ describe('Sessions WebSocket (e2e)', () => {
     );
   }
 
-  function connect(path: string): Promise<WebSocket> {
+  const openSockets: WebSocket[] = [];
+
+  function connect(path: string): Promise<{
+    socket: WebSocket;
+    nextMessage: () => Promise<SessionEvent>;
+  }> {
     return new Promise((resolve, reject) => {
       const socket = new WebSocket(`ws://127.0.0.1:${port}${path}`);
-      socket.addEventListener('open', () => resolve(socket));
+      const queued: SessionEvent[] = [];
+      const waiters: Array<(event: SessionEvent) => void> = [];
+
+      socket.addEventListener('message', (event) => {
+        const payload = JSON.parse(String(event.data)) as SessionEvent;
+        const waiter = waiters.shift();
+        if (waiter) {
+          waiter(payload);
+          return;
+        }
+        queued.push(payload);
+      });
+
+      socket.addEventListener('open', () => {
+        openSockets.push(socket);
+        resolve({
+          socket,
+          nextMessage: () =>
+            new Promise((resolveMessage, rejectMessage) => {
+              const queuedEvent = queued.shift();
+              if (queuedEvent) {
+                resolveMessage(queuedEvent);
+                return;
+              }
+
+              const timer = setTimeout(
+                () =>
+                  rejectMessage(
+                    new Error('timed out waiting for websocket message'),
+                  ),
+                2000,
+              );
+              waiters.push((payload) => {
+                clearTimeout(timer);
+                resolveMessage(payload);
+              });
+            }),
+        });
+      });
       socket.addEventListener('error', () =>
         reject(new Error('websocket failed to open')),
-      );
-    });
-  }
-
-  function nextMessage(socket: WebSocket): Promise<SessionEvent> {
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(
-        () => reject(new Error('timed out waiting for websocket message')),
-        2000,
-      );
-      socket.addEventListener(
-        'message',
-        (event) => {
-          clearTimeout(timer);
-          resolve(JSON.parse(String(event.data)) as SessionEvent);
-        },
-        { once: true },
       );
     });
   }
@@ -167,6 +193,12 @@ describe('Sessions WebSocket (e2e)', () => {
     port = (app.getHttpServer().address() as AddressInfo).port;
   });
 
+  afterEach(() => {
+    while (openSockets.length > 0) {
+      openSockets.pop()?.close();
+    }
+  });
+
   afterAll(async () => {
     await app.close();
   });
@@ -178,27 +210,27 @@ describe('Sessions WebSocket (e2e)', () => {
   it('opens WatchSession for the professor and forwards the snapshot', async () => {
     emitWatch([snapshot]);
 
-    const socket = await connect(
+    const live = await connect(
       `/api/sessions/session-1/live?token=${tokenFor(teacher)}`,
     );
-    await expect(nextMessage(socket)).resolves.toEqual(snapshot);
+    await expect(live.nextMessage()).resolves.toEqual(snapshot);
     expect(sessionClient.watchSession).toHaveBeenCalledWith(
       teacher,
       'session-1',
       expect.any(Object),
     );
-    socket.close();
+    live.socket.close();
   });
 
   it('forwards participant_joined to the connected professor', async () => {
     emitWatch([snapshot, joined]);
 
-    const socket = await connect(
+    const live = await connect(
       `/api/sessions/session-1/live?token=${tokenFor(teacher)}`,
     );
-    await expect(nextMessage(socket)).resolves.toEqual(snapshot);
-    await expect(nextMessage(socket)).resolves.toEqual(joined);
-    socket.close();
+    await expect(live.nextMessage()).resolves.toEqual(snapshot);
+    await expect(live.nextMessage()).resolves.toEqual(joined);
+    live.socket.close();
   });
 
   it('lets a joined student subscribe to the same live stream', async () => {
@@ -220,10 +252,10 @@ describe('Sessions WebSocket (e2e)', () => {
       },
     ]);
 
-    const socket = await connect(
+    const live = await connect(
       `/api/sessions/session-1/live?token=${tokenFor(student)}`,
     );
-    const event = await nextMessage(socket);
+    const event = await live.nextMessage();
     expect(event.type).toBe('question_opened');
     expect(event.question?.options).toEqual([
       { id: 'opt-1', text: '3' },
@@ -234,7 +266,7 @@ describe('Sessions WebSocket (e2e)', () => {
       'session-1',
       expect.any(Object),
     );
-    socket.close();
+    live.socket.close();
   });
 
   it('rejects a live connection without a JWT', async () => {

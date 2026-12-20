@@ -3,6 +3,7 @@ import { UsersModule } from '../users/users.module';
 import { GrpcSessionClient } from './grpc-session.client';
 import { SESSION_CLIENT } from './session.client';
 import { SessionController } from './session.controller';
+import { SessionLiveBridge } from './session-live.bridge';
 import { SessionService } from './session.service';
 
 @Module({
@@ -10,6 +11,7 @@ import { SessionService } from './session.service';
   controllers: [SessionController],
   providers: [
     SessionService,
+    SessionLiveBridge,
     {
       provide: SESSION_CLIENT,
       useClass: GrpcSessionClient,
