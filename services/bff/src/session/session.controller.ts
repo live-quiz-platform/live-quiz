@@ -53,6 +53,33 @@ export class SessionController {
     return this.sessionService.getSession(this.identity(authorization), id);
   }
 
+  @Post('sessions/:id/start')
+  @HttpCode(HttpStatus.OK)
+  startSession(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('id') id: string,
+  ) {
+    return this.sessionService.startSession(this.identity(authorization), id);
+  }
+
+  @Post('sessions/:id/close-question')
+  @HttpCode(HttpStatus.OK)
+  closeQuestion(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('id') id: string,
+  ) {
+    return this.sessionService.closeQuestion(this.identity(authorization), id);
+  }
+
+  @Post('sessions/:id/next')
+  @HttpCode(HttpStatus.OK)
+  nextQuestion(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('id') id: string,
+  ) {
+    return this.sessionService.nextQuestion(this.identity(authorization), id);
+  }
+
   private identity(authorization?: string): CallerIdentity {
     return this.accessTokenVerifier.verifyAuthorizationHeader(authorization);
   }
