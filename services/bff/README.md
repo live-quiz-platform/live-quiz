@@ -3,7 +3,7 @@
 Serviciu NestJS / TypeScript. Singurul entrypoint HTTP pentru frontend.
 
 - REST/JSON pe port `3001`
-- gRPC către `identity` (TLS), `quiz-bank` și `course` (plaintext)
+- gRPC către `identity` (TLS), `quiz-bank` și `course` (plaintext), `session` (TLS)
 - Fără bază de date proprie
 - Login / refresh / logout via identity; `/me` validează JWT local
 
@@ -31,9 +31,10 @@ curl http://localhost:3001/api/health
 
 ```bash
 cd ../..
-docker compose up -d postgres mongodb identity-tls-init identity-migrate identity quiz-bank
-mkdir -p .local/identity-tls
+docker compose up -d postgres mongodb identity-tls-init identity-migrate identity quiz-bank session-tls-init session-migrate session
+mkdir -p .local/identity-tls .local/session-tls
 docker compose cp identity:/run/identity-tls/ca.crt .local/identity-tls/ca.crt
+docker compose cp session:/run/session-tls/ca.crt .local/session-tls/ca.crt
 ```
 
 `.env` local trebuie sa pointeze la:
@@ -45,6 +46,9 @@ docker compose cp identity:/run/identity-tls/ca.crt .local/identity-tls/ca.crt
 - `QUIZ_BANK_PROTO_ROOT=../../proto`
 - `COURSE_GRPC_URL=localhost:50053`
 - `COURSE_PROTO_PATH=../../proto/course/v1/course.proto`
+- `SESSION_GRPC_URL=localhost:50054`
+- `SESSION_TLS_CA_FILE=../../.local/session-tls/ca.crt`
+- `SESSION_PROTO_PATH=../../proto/session/v1/session.proto`
 
 ---
 
@@ -81,6 +85,12 @@ Prefix global: `/api`
 | `GET` | `/api/courses/:id` | 200 | detalii curs |
 | `GET` | `/api/courses/:id/groups` | 200 | grupele unui curs (admin) |
 | `POST` | `/api/courses/:id/groups` | 201 | creeaza grupa (admin) |
+| `POST` | `/api/sessions` | 201 | creeaza sesiune din quiz (profesor) |
+| `GET` | `/api/sessions/:id` | 200 | stare lobby / intrebare (profesor owner) |
+| `POST` | `/api/sessions/join` | 200 | student intra cu cod |
+| `POST` | `/api/sessions/:id/start` | 200 | porneste sesiunea |
+| `POST` | `/api/sessions/:id/answers` | 200 | student trimite raspuns |
+| `WS` | `/api/sessions/:id/live` | | evenimente live (`?token=`) |
 
 Body-uri, erori (400/401/403/404/409/…) si exemple: vezi [`CONTRACT.md`](./CONTRACT.md).
 
@@ -90,6 +100,7 @@ Rutele protejate verifica JWT local (`IDENTITY_JWT_SECRET`) si trimit metadata g
 
 - quiz-bank: `x-user-id` + `x-user-role` (`professor` → `TEACHER`)
 - course: `x-user-id` + `x-user-role` (rolul din JWT, fara remapare)
+- session: `x-user-id` + `x-user-role` (`professor` / `student`, fara remapare)
 
 ---
 
@@ -102,6 +113,7 @@ src/
   identity/        # client gRPC identity + mapare erori
   quiz-bank/       # questions/quizzes HTTP + client gRPC quiz-bank
   course/          # courses/groups HTTP + client gRPC course
+  session/         # sesiuni HTTP/WS + client gRPC session
 test/              # e2e
 ```
 

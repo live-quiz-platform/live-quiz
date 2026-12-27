@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { CourseModule } from './course/course.module';
 import { HealthModule } from './health/health.module';
 import { QuizBankModule } from './quiz-bank/quiz-bank.module';
+import { SessionModule } from './session/session.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -12,6 +13,7 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     QuizBankModule,
     CourseModule,
+    SessionModule,
   ],
 })
 export class AppModule {}
