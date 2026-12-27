@@ -32,6 +32,11 @@ func (r *Repository) Save(ctx context.Context, item session.Session) (session.Se
 		item.State = session.StateLobby
 	}
 
+	var joinCode any
+	if item.JoinCode != "" {
+		joinCode = item.JoinCode
+	}
+
 	err = tx.QueryRow(
 		ctx,
 		`INSERT INTO sessions (
@@ -41,16 +46,20 @@ func (r *Repository) Save(ctx context.Context, item session.Session) (session.Se
 			join_code,
 			state,
 			time_per_question_seconds,
-			speed_bonus_enabled
-		) VALUES ($1, $2, $3, $4, $5, $6, $7)
+			speed_bonus_enabled,
+			scheduled_at,
+			course_id
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 		RETURNING id::text, created_at, current_question_position, deadline_at`,
 		item.OwnerID,
 		item.SourceQuizID,
 		item.Title,
-		item.JoinCode,
+		joinCode,
 		item.State,
 		item.TimePerQuestionSeconds,
 		item.SpeedBonusEnabled,
+		item.ScheduledAt,
+		nullIfEmpty(item.CourseID),
 	).Scan(
 		&item.ID,
 		&item.CreatedAt,
@@ -106,6 +115,13 @@ func (r *Repository) Save(ctx context.Context, item session.Session) (session.Se
 	return item, nil
 }
 
+func nullIfEmpty(value string) any {
+	if value == "" {
+		return nil
+	}
+	return value
+}
+
 func (r *Repository) GetByID(ctx context.Context, sessionID string) (session.Session, error) {
 	var item session.Session
 
@@ -116,12 +132,14 @@ func (r *Repository) GetByID(ctx context.Context, sessionID string) (session.Ses
 			owner_id,
 			source_quiz_id,
 			title,
-			join_code,
+			COALESCE(join_code, ''),
 			state,
 			time_per_question_seconds,
 			speed_bonus_enabled,
 			current_question_position,
 			deadline_at,
+			scheduled_at,
+			COALESCE(course_id, ''),
 			created_at
 		FROM sessions
 		WHERE id = $1`,
@@ -137,6 +155,8 @@ func (r *Repository) GetByID(ctx context.Context, sessionID string) (session.Ses
 		&item.SpeedBonusEnabled,
 		&item.CurrentQuestionPosition,
 		&item.DeadlineAt,
+		&item.ScheduledAt,
+		&item.CourseID,
 		&item.CreatedAt,
 	)
 	if err != nil {
@@ -195,12 +215,14 @@ func (r *Repository) GetByJoinCode(ctx context.Context, code string) (session.Se
 			owner_id,
 			source_quiz_id,
 			title,
-			join_code,
+			COALESCE(join_code, ''),
 			state,
 			time_per_question_seconds,
 			speed_bonus_enabled,
 			current_question_position,
 			deadline_at,
+			scheduled_at,
+			COALESCE(course_id, ''),
 			created_at
 		FROM sessions
 		WHERE join_code = $1
@@ -219,6 +241,8 @@ func (r *Repository) GetByJoinCode(ctx context.Context, code string) (session.Se
 		&item.SpeedBonusEnabled,
 		&item.CurrentQuestionPosition,
 		&item.DeadlineAt,
+		&item.ScheduledAt,
+		&item.CourseID,
 		&item.CreatedAt,
 	)
 	if err != nil {
@@ -333,7 +357,7 @@ func (r *Repository) OpenFirstQuestion(ctx context.Context, sessionID string, de
 		   owner_id,
 		   source_quiz_id,
 		   title,
-		   join_code,
+		   COALESCE(join_code, ''),
 		   state,
 		   time_per_question_seconds,
 		   speed_bonus_enabled,
@@ -364,6 +388,119 @@ func (r *Repository) OpenFirstQuestion(ctx context.Context, sessionID string, de
 		return session.Session{}, fmt.Errorf("open first question: %w", err)
 	}
 	return item, nil
+}
+
+func (r *Repository) OpenLobby(ctx context.Context, sessionID, joinCode string) (session.Session, error) {
+	var item session.Session
+	err := r.pool.QueryRow(
+		ctx,
+		`UPDATE sessions
+		 SET state = $2,
+		     join_code = $3
+		 WHERE id = $1
+		   AND state = $4
+		 RETURNING
+		   id::text,
+		   owner_id,
+		   source_quiz_id,
+		   title,
+		   COALESCE(join_code, ''),
+		   state,
+		   time_per_question_seconds,
+		   speed_bonus_enabled,
+		   current_question_position,
+		   deadline_at,
+		   scheduled_at,
+		   COALESCE(course_id, ''),
+		   created_at`,
+		sessionID,
+		session.StateLobby,
+		joinCode,
+		session.StateScheduled,
+	).Scan(
+		&item.ID,
+		&item.OwnerID,
+		&item.SourceQuizID,
+		&item.Title,
+		&item.JoinCode,
+		&item.State,
+		&item.TimePerQuestionSeconds,
+		&item.SpeedBonusEnabled,
+		&item.CurrentQuestionPosition,
+		&item.DeadlineAt,
+		&item.ScheduledAt,
+		&item.CourseID,
+		&item.CreatedAt,
+	)
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return session.Session{}, err
+		}
+		return session.Session{}, fmt.Errorf("open lobby: %w", err)
+	}
+	return item, nil
+}
+
+func (r *Repository) ListScheduled(ctx context.Context, ownerID, courseID string) ([]session.Session, error) {
+	query := `SELECT
+			id::text,
+			owner_id,
+			source_quiz_id,
+			title,
+			COALESCE(join_code, ''),
+			state,
+			time_per_question_seconds,
+			speed_bonus_enabled,
+			current_question_position,
+			deadline_at,
+			scheduled_at,
+			COALESCE(course_id, ''),
+			created_at
+		FROM sessions
+		WHERE state = $1`
+	args := []any{session.StateScheduled}
+	if ownerID != "" {
+		args = append(args, ownerID)
+		query += fmt.Sprintf(" AND owner_id = $%d", len(args))
+	}
+	if courseID != "" {
+		args = append(args, courseID)
+		query += fmt.Sprintf(" AND COALESCE(course_id, '') = $%d", len(args))
+	}
+	query += " ORDER BY scheduled_at ASC NULLS LAST, created_at ASC"
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("list scheduled sessions: %w", err)
+	}
+	defer rows.Close()
+
+	var items []session.Session
+	for rows.Next() {
+		var item session.Session
+		if err := rows.Scan(
+			&item.ID,
+			&item.OwnerID,
+			&item.SourceQuizID,
+			&item.Title,
+			&item.JoinCode,
+			&item.State,
+			&item.TimePerQuestionSeconds,
+			&item.SpeedBonusEnabled,
+			&item.CurrentQuestionPosition,
+			&item.DeadlineAt,
+			&item.ScheduledAt,
+			&item.CourseID,
+			&item.CreatedAt,
+		); err != nil {
+			return nil, fmt.Errorf("scan scheduled session: %w", err)
+		}
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate scheduled sessions: %w", err)
+	}
+	return items, nil
 }
 
 func (r *Repository) JoinCodeHeld(ctx context.Context, code string) (bool, error) {
@@ -463,7 +600,7 @@ func (r *Repository) OpenNextQuestion(
 		   owner_id,
 		   source_quiz_id,
 		   title,
-		   join_code,
+		   COALESCE(join_code, ''),
 		   state,
 		   time_per_question_seconds,
 		   speed_bonus_enabled,
@@ -552,7 +689,7 @@ func (r *Repository) FinishSession(ctx context.Context, sessionID string) (sessi
 		   owner_id,
 		   source_quiz_id,
 		   title,
-		   join_code,
+		   COALESCE(join_code, ''),
 		   state,
 		   time_per_question_seconds,
 		   speed_bonus_enabled,
@@ -600,7 +737,7 @@ func (r *Repository) closeQuestion(ctx context.Context, sessionID string, dueBy 
 		   owner_id,
 		   source_quiz_id,
 		   title,
-		   join_code,
+		   COALESCE(join_code, ''),
 		   state,
 		   time_per_question_seconds,
 		   speed_bonus_enabled,

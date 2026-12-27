@@ -19,15 +19,18 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	SessionService_CreateSession_FullMethodName = "/session.v1.SessionService/CreateSession"
-	SessionService_GetSession_FullMethodName    = "/session.v1.SessionService/GetSession"
-	SessionService_JoinSession_FullMethodName   = "/session.v1.SessionService/JoinSession"
-	SessionService_StartSession_FullMethodName  = "/session.v1.SessionService/StartSession"
-	SessionService_CloseQuestion_FullMethodName = "/session.v1.SessionService/CloseQuestion"
-	SessionService_SubmitAnswer_FullMethodName  = "/session.v1.SessionService/SubmitAnswer"
-	SessionService_NextQuestion_FullMethodName  = "/session.v1.SessionService/NextQuestion"
-	SessionService_FinishSession_FullMethodName = "/session.v1.SessionService/FinishSession"
-	SessionService_WatchSession_FullMethodName  = "/session.v1.SessionService/WatchSession"
+	SessionService_CreateSession_FullMethodName         = "/session.v1.SessionService/CreateSession"
+	SessionService_GetSession_FullMethodName            = "/session.v1.SessionService/GetSession"
+	SessionService_JoinSession_FullMethodName           = "/session.v1.SessionService/JoinSession"
+	SessionService_StartSession_FullMethodName          = "/session.v1.SessionService/StartSession"
+	SessionService_CloseQuestion_FullMethodName         = "/session.v1.SessionService/CloseQuestion"
+	SessionService_SubmitAnswer_FullMethodName          = "/session.v1.SessionService/SubmitAnswer"
+	SessionService_NextQuestion_FullMethodName          = "/session.v1.SessionService/NextQuestion"
+	SessionService_FinishSession_FullMethodName         = "/session.v1.SessionService/FinishSession"
+	SessionService_ScheduleSession_FullMethodName       = "/session.v1.SessionService/ScheduleSession"
+	SessionService_OpenLobby_FullMethodName             = "/session.v1.SessionService/OpenLobby"
+	SessionService_ListScheduledSessions_FullMethodName = "/session.v1.SessionService/ListScheduledSessions"
+	SessionService_WatchSession_FullMethodName          = "/session.v1.SessionService/WatchSession"
 )
 
 // SessionServiceClient is the client API for SessionService service.
@@ -42,6 +45,9 @@ type SessionServiceClient interface {
 	SubmitAnswer(ctx context.Context, in *SubmitAnswerRequest, opts ...grpc.CallOption) (*SubmitAnswerResponse, error)
 	NextQuestion(ctx context.Context, in *NextQuestionRequest, opts ...grpc.CallOption) (*NextQuestionResponse, error)
 	FinishSession(ctx context.Context, in *FinishSessionRequest, opts ...grpc.CallOption) (*FinishSessionResponse, error)
+	ScheduleSession(ctx context.Context, in *ScheduleSessionRequest, opts ...grpc.CallOption) (*ScheduleSessionResponse, error)
+	OpenLobby(ctx context.Context, in *OpenLobbyRequest, opts ...grpc.CallOption) (*OpenLobbyResponse, error)
+	ListScheduledSessions(ctx context.Context, in *ListScheduledSessionsRequest, opts ...grpc.CallOption) (*ListScheduledSessionsResponse, error)
 	WatchSession(ctx context.Context, in *WatchSessionRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SessionEvent], error)
 }
 
@@ -133,6 +139,36 @@ func (c *sessionServiceClient) FinishSession(ctx context.Context, in *FinishSess
 	return out, nil
 }
 
+func (c *sessionServiceClient) ScheduleSession(ctx context.Context, in *ScheduleSessionRequest, opts ...grpc.CallOption) (*ScheduleSessionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ScheduleSessionResponse)
+	err := c.cc.Invoke(ctx, SessionService_ScheduleSession_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionServiceClient) OpenLobby(ctx context.Context, in *OpenLobbyRequest, opts ...grpc.CallOption) (*OpenLobbyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OpenLobbyResponse)
+	err := c.cc.Invoke(ctx, SessionService_OpenLobby_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionServiceClient) ListScheduledSessions(ctx context.Context, in *ListScheduledSessionsRequest, opts ...grpc.CallOption) (*ListScheduledSessionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListScheduledSessionsResponse)
+	err := c.cc.Invoke(ctx, SessionService_ListScheduledSessions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *sessionServiceClient) WatchSession(ctx context.Context, in *WatchSessionRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SessionEvent], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	stream, err := c.cc.NewStream(ctx, &SessionService_ServiceDesc.Streams[0], SessionService_WatchSession_FullMethodName, cOpts...)
@@ -164,6 +200,9 @@ type SessionServiceServer interface {
 	SubmitAnswer(context.Context, *SubmitAnswerRequest) (*SubmitAnswerResponse, error)
 	NextQuestion(context.Context, *NextQuestionRequest) (*NextQuestionResponse, error)
 	FinishSession(context.Context, *FinishSessionRequest) (*FinishSessionResponse, error)
+	ScheduleSession(context.Context, *ScheduleSessionRequest) (*ScheduleSessionResponse, error)
+	OpenLobby(context.Context, *OpenLobbyRequest) (*OpenLobbyResponse, error)
+	ListScheduledSessions(context.Context, *ListScheduledSessionsRequest) (*ListScheduledSessionsResponse, error)
 	WatchSession(*WatchSessionRequest, grpc.ServerStreamingServer[SessionEvent]) error
 	mustEmbedUnimplementedSessionServiceServer()
 }
@@ -198,6 +237,15 @@ func (UnimplementedSessionServiceServer) NextQuestion(context.Context, *NextQues
 }
 func (UnimplementedSessionServiceServer) FinishSession(context.Context, *FinishSessionRequest) (*FinishSessionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method FinishSession not implemented")
+}
+func (UnimplementedSessionServiceServer) ScheduleSession(context.Context, *ScheduleSessionRequest) (*ScheduleSessionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ScheduleSession not implemented")
+}
+func (UnimplementedSessionServiceServer) OpenLobby(context.Context, *OpenLobbyRequest) (*OpenLobbyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method OpenLobby not implemented")
+}
+func (UnimplementedSessionServiceServer) ListScheduledSessions(context.Context, *ListScheduledSessionsRequest) (*ListScheduledSessionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListScheduledSessions not implemented")
 }
 func (UnimplementedSessionServiceServer) WatchSession(*WatchSessionRequest, grpc.ServerStreamingServer[SessionEvent]) error {
 	return status.Error(codes.Unimplemented, "method WatchSession not implemented")
@@ -367,6 +415,60 @@ func _SessionService_FinishSession_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SessionService_ScheduleSession_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ScheduleSessionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).ScheduleSession(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_ScheduleSession_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).ScheduleSession(ctx, req.(*ScheduleSessionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SessionService_OpenLobby_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(OpenLobbyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).OpenLobby(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_OpenLobby_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).OpenLobby(ctx, req.(*OpenLobbyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SessionService_ListScheduledSessions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListScheduledSessionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).ListScheduledSessions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_ListScheduledSessions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).ListScheduledSessions(ctx, req.(*ListScheduledSessionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SessionService_WatchSession_Handler(srv interface{}, stream grpc.ServerStream) error {
 	m := new(WatchSessionRequest)
 	if err := stream.RecvMsg(m); err != nil {
@@ -416,6 +518,18 @@ var SessionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "FinishSession",
 			Handler:    _SessionService_FinishSession_Handler,
+		},
+		{
+			MethodName: "ScheduleSession",
+			Handler:    _SessionService_ScheduleSession_Handler,
+		},
+		{
+			MethodName: "OpenLobby",
+			Handler:    _SessionService_OpenLobby_Handler,
+		},
+		{
+			MethodName: "ListScheduledSessions",
+			Handler:    _SessionService_ListScheduledSessions_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

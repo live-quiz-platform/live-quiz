@@ -30,6 +30,7 @@ const (
 	SessionState_SESSION_STATE_QUESTION_OPEN   SessionState = 2
 	SessionState_SESSION_STATE_QUESTION_CLOSED SessionState = 3
 	SessionState_SESSION_STATE_FINISHED        SessionState = 4
+	SessionState_SESSION_STATE_SCHEDULED       SessionState = 5
 )
 
 // Enum value maps for SessionState.
@@ -40,6 +41,7 @@ var (
 		2: "SESSION_STATE_QUESTION_OPEN",
 		3: "SESSION_STATE_QUESTION_CLOSED",
 		4: "SESSION_STATE_FINISHED",
+		5: "SESSION_STATE_SCHEDULED",
 	}
 	SessionState_value = map[string]int32{
 		"SESSION_STATE_UNSPECIFIED":     0,
@@ -47,6 +49,7 @@ var (
 		"SESSION_STATE_QUESTION_OPEN":   2,
 		"SESSION_STATE_QUESTION_CLOSED": 3,
 		"SESSION_STATE_FINISHED":        4,
+		"SESSION_STATE_SCHEDULED":       5,
 	}
 )
 
@@ -1134,6 +1137,386 @@ func (x *FinishSessionResponse) GetState() SessionState {
 	return SessionState_SESSION_STATE_UNSPECIFIED
 }
 
+type ScheduleSessionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	QuizId        string                 `protobuf:"bytes,1,opt,name=quiz_id,json=quizId,proto3" json:"quiz_id,omitempty"`
+	ScheduledAt   *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=scheduled_at,json=scheduledAt,proto3" json:"scheduled_at,omitempty"`
+	CourseId      string                 `protobuf:"bytes,3,opt,name=course_id,json=courseId,proto3" json:"course_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ScheduleSessionRequest) Reset() {
+	*x = ScheduleSessionRequest{}
+	mi := &file_session_v1_session_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ScheduleSessionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ScheduleSessionRequest) ProtoMessage() {}
+
+func (x *ScheduleSessionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_session_v1_session_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ScheduleSessionRequest.ProtoReflect.Descriptor instead.
+func (*ScheduleSessionRequest) Descriptor() ([]byte, []int) {
+	return file_session_v1_session_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *ScheduleSessionRequest) GetQuizId() string {
+	if x != nil {
+		return x.QuizId
+	}
+	return ""
+}
+
+func (x *ScheduleSessionRequest) GetScheduledAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ScheduledAt
+	}
+	return nil
+}
+
+func (x *ScheduleSessionRequest) GetCourseId() string {
+	if x != nil {
+		return x.CourseId
+	}
+	return ""
+}
+
+type ScheduleSessionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	State         SessionState           `protobuf:"varint,2,opt,name=state,proto3,enum=session.v1.SessionState" json:"state,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ScheduleSessionResponse) Reset() {
+	*x = ScheduleSessionResponse{}
+	mi := &file_session_v1_session_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ScheduleSessionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ScheduleSessionResponse) ProtoMessage() {}
+
+func (x *ScheduleSessionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_session_v1_session_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ScheduleSessionResponse.ProtoReflect.Descriptor instead.
+func (*ScheduleSessionResponse) Descriptor() ([]byte, []int) {
+	return file_session_v1_session_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *ScheduleSessionResponse) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *ScheduleSessionResponse) GetState() SessionState {
+	if x != nil {
+		return x.State
+	}
+	return SessionState_SESSION_STATE_UNSPECIFIED
+}
+
+type OpenLobbyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenLobbyRequest) Reset() {
+	*x = OpenLobbyRequest{}
+	mi := &file_session_v1_session_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenLobbyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenLobbyRequest) ProtoMessage() {}
+
+func (x *OpenLobbyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_session_v1_session_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenLobbyRequest.ProtoReflect.Descriptor instead.
+func (*OpenLobbyRequest) Descriptor() ([]byte, []int) {
+	return file_session_v1_session_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *OpenLobbyRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+type OpenLobbyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	JoinCode      string                 `protobuf:"bytes,2,opt,name=join_code,json=joinCode,proto3" json:"join_code,omitempty"`
+	State         SessionState           `protobuf:"varint,3,opt,name=state,proto3,enum=session.v1.SessionState" json:"state,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenLobbyResponse) Reset() {
+	*x = OpenLobbyResponse{}
+	mi := &file_session_v1_session_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenLobbyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenLobbyResponse) ProtoMessage() {}
+
+func (x *OpenLobbyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_session_v1_session_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenLobbyResponse.ProtoReflect.Descriptor instead.
+func (*OpenLobbyResponse) Descriptor() ([]byte, []int) {
+	return file_session_v1_session_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *OpenLobbyResponse) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *OpenLobbyResponse) GetJoinCode() string {
+	if x != nil {
+		return x.JoinCode
+	}
+	return ""
+}
+
+func (x *OpenLobbyResponse) GetState() SessionState {
+	if x != nil {
+		return x.State
+	}
+	return SessionState_SESSION_STATE_UNSPECIFIED
+}
+
+type ListScheduledSessionsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CourseId      string                 `protobuf:"bytes,1,opt,name=course_id,json=courseId,proto3" json:"course_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListScheduledSessionsRequest) Reset() {
+	*x = ListScheduledSessionsRequest{}
+	mi := &file_session_v1_session_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListScheduledSessionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListScheduledSessionsRequest) ProtoMessage() {}
+
+func (x *ListScheduledSessionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_session_v1_session_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListScheduledSessionsRequest.ProtoReflect.Descriptor instead.
+func (*ListScheduledSessionsRequest) Descriptor() ([]byte, []int) {
+	return file_session_v1_session_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *ListScheduledSessionsRequest) GetCourseId() string {
+	if x != nil {
+		return x.CourseId
+	}
+	return ""
+}
+
+type ScheduledSession struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	QuizId        string                 `protobuf:"bytes,2,opt,name=quiz_id,json=quizId,proto3" json:"quiz_id,omitempty"`
+	CourseId      string                 `protobuf:"bytes,3,opt,name=course_id,json=courseId,proto3" json:"course_id,omitempty"`
+	Title         string                 `protobuf:"bytes,4,opt,name=title,proto3" json:"title,omitempty"`
+	ScheduledAt   *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=scheduled_at,json=scheduledAt,proto3" json:"scheduled_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ScheduledSession) Reset() {
+	*x = ScheduledSession{}
+	mi := &file_session_v1_session_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ScheduledSession) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ScheduledSession) ProtoMessage() {}
+
+func (x *ScheduledSession) ProtoReflect() protoreflect.Message {
+	mi := &file_session_v1_session_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ScheduledSession.ProtoReflect.Descriptor instead.
+func (*ScheduledSession) Descriptor() ([]byte, []int) {
+	return file_session_v1_session_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *ScheduledSession) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *ScheduledSession) GetQuizId() string {
+	if x != nil {
+		return x.QuizId
+	}
+	return ""
+}
+
+func (x *ScheduledSession) GetCourseId() string {
+	if x != nil {
+		return x.CourseId
+	}
+	return ""
+}
+
+func (x *ScheduledSession) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *ScheduledSession) GetScheduledAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ScheduledAt
+	}
+	return nil
+}
+
+type ListScheduledSessionsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Sessions      []*ScheduledSession    `protobuf:"bytes,1,rep,name=sessions,proto3" json:"sessions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListScheduledSessionsResponse) Reset() {
+	*x = ListScheduledSessionsResponse{}
+	mi := &file_session_v1_session_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListScheduledSessionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListScheduledSessionsResponse) ProtoMessage() {}
+
+func (x *ListScheduledSessionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_session_v1_session_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListScheduledSessionsResponse.ProtoReflect.Descriptor instead.
+func (*ListScheduledSessionsResponse) Descriptor() ([]byte, []int) {
+	return file_session_v1_session_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *ListScheduledSessionsResponse) GetSessions() []*ScheduledSession {
+	if x != nil {
+		return x.Sessions
+	}
+	return nil
+}
+
 type WatchSessionRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
@@ -1143,7 +1526,7 @@ type WatchSessionRequest struct {
 
 func (x *WatchSessionRequest) Reset() {
 	*x = WatchSessionRequest{}
-	mi := &file_session_v1_session_proto_msgTypes[19]
+	mi := &file_session_v1_session_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1155,7 +1538,7 @@ func (x *WatchSessionRequest) String() string {
 func (*WatchSessionRequest) ProtoMessage() {}
 
 func (x *WatchSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[19]
+	mi := &file_session_v1_session_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1168,7 +1551,7 @@ func (x *WatchSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchSessionRequest.ProtoReflect.Descriptor instead.
 func (*WatchSessionRequest) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{19}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *WatchSessionRequest) GetSessionId() string {
@@ -1192,7 +1575,7 @@ type SessionEvent struct {
 
 func (x *SessionEvent) Reset() {
 	*x = SessionEvent{}
-	mi := &file_session_v1_session_proto_msgTypes[20]
+	mi := &file_session_v1_session_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1204,7 +1587,7 @@ func (x *SessionEvent) String() string {
 func (*SessionEvent) ProtoMessage() {}
 
 func (x *SessionEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[20]
+	mi := &file_session_v1_session_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1217,7 +1600,7 @@ func (x *SessionEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionEvent.ProtoReflect.Descriptor instead.
 func (*SessionEvent) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{20}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *SessionEvent) GetSessionId() string {
@@ -1341,7 +1724,34 @@ const file_session_v1_session_proto_rawDesc = "" +
 	"\x15FinishSessionResponse\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12.\n" +
-	"\x05state\x18\x02 \x01(\x0e2\x18.session.v1.SessionStateR\x05state\"4\n" +
+	"\x05state\x18\x02 \x01(\x0e2\x18.session.v1.SessionStateR\x05state\"\x8d\x01\n" +
+	"\x16ScheduleSessionRequest\x12\x17\n" +
+	"\aquiz_id\x18\x01 \x01(\tR\x06quizId\x12=\n" +
+	"\fscheduled_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vscheduledAt\x12\x1b\n" +
+	"\tcourse_id\x18\x03 \x01(\tR\bcourseId\"h\n" +
+	"\x17ScheduleSessionResponse\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\x12.\n" +
+	"\x05state\x18\x02 \x01(\x0e2\x18.session.v1.SessionStateR\x05state\"1\n" +
+	"\x10OpenLobbyRequest\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\"\x7f\n" +
+	"\x11OpenLobbyResponse\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1b\n" +
+	"\tjoin_code\x18\x02 \x01(\tR\bjoinCode\x12.\n" +
+	"\x05state\x18\x03 \x01(\x0e2\x18.session.v1.SessionStateR\x05state\";\n" +
+	"\x1cListScheduledSessionsRequest\x12\x1b\n" +
+	"\tcourse_id\x18\x01 \x01(\tR\bcourseId\"\xbc\x01\n" +
+	"\x10ScheduledSession\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x17\n" +
+	"\aquiz_id\x18\x02 \x01(\tR\x06quizId\x12\x1b\n" +
+	"\tcourse_id\x18\x03 \x01(\tR\bcourseId\x12\x14\n" +
+	"\x05title\x18\x04 \x01(\tR\x05title\x12=\n" +
+	"\fscheduled_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\vscheduledAt\"Y\n" +
+	"\x1dListScheduledSessionsResponse\x128\n" +
+	"\bsessions\x18\x01 \x03(\v2\x1c.session.v1.ScheduledSessionR\bsessions\"4\n" +
 	"\x13WatchSessionRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\"\x9f\x02\n" +
@@ -1352,13 +1762,14 @@ const file_session_v1_session_proto_rawDesc = "" +
 	"\x05state\x18\x03 \x01(\x0e2\x18.session.v1.SessionStateR\x05state\x12\x1b\n" +
 	"\tjoin_code\x18\x04 \x01(\tR\bjoinCode\x12;\n" +
 	"\fparticipants\x18\x05 \x03(\v2\x17.session.v1.ParticipantR\fparticipants\x124\n" +
-	"\bquestion\x18\x06 \x01(\v2\x18.session.v1.LiveQuestionR\bquestion*\xa6\x01\n" +
+	"\bquestion\x18\x06 \x01(\v2\x18.session.v1.LiveQuestionR\bquestion*\xc3\x01\n" +
 	"\fSessionState\x12\x1d\n" +
 	"\x19SESSION_STATE_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13SESSION_STATE_LOBBY\x10\x01\x12\x1f\n" +
 	"\x1bSESSION_STATE_QUESTION_OPEN\x10\x02\x12!\n" +
 	"\x1dSESSION_STATE_QUESTION_CLOSED\x10\x03\x12\x1a\n" +
-	"\x16SESSION_STATE_FINISHED\x10\x04*\xa1\x02\n" +
+	"\x16SESSION_STATE_FINISHED\x10\x04\x12\x1b\n" +
+	"\x17SESSION_STATE_SCHEDULED\x10\x05*\xa1\x02\n" +
 	"\x10SessionEventType\x12\"\n" +
 	"\x1eSESSION_EVENT_TYPE_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bSESSION_EVENT_TYPE_SNAPSHOT\x10\x01\x12$\n" +
@@ -1366,7 +1777,7 @@ const file_session_v1_session_proto_rawDesc = "" +
 	"%SESSION_EVENT_TYPE_PARTICIPANT_JOINED\x10\x03\x12&\n" +
 	"\"SESSION_EVENT_TYPE_QUESTION_OPENED\x10\x04\x12&\n" +
 	"\"SESSION_EVENT_TYPE_QUESTION_CLOSED\x10\x05\x12'\n" +
-	"#SESSION_EVENT_TYPE_SESSION_FINISHED\x10\x062\xf5\x05\n" +
+	"#SESSION_EVENT_TYPE_SESSION_FINISHED\x10\x062\x89\b\n" +
 	"\x0eSessionService\x12T\n" +
 	"\rCreateSession\x12 .session.v1.CreateSessionRequest\x1a!.session.v1.CreateSessionResponse\x12K\n" +
 	"\n" +
@@ -1376,7 +1787,10 @@ const file_session_v1_session_proto_rawDesc = "" +
 	"\rCloseQuestion\x12 .session.v1.CloseQuestionRequest\x1a!.session.v1.CloseQuestionResponse\x12Q\n" +
 	"\fSubmitAnswer\x12\x1f.session.v1.SubmitAnswerRequest\x1a .session.v1.SubmitAnswerResponse\x12Q\n" +
 	"\fNextQuestion\x12\x1f.session.v1.NextQuestionRequest\x1a .session.v1.NextQuestionResponse\x12T\n" +
-	"\rFinishSession\x12 .session.v1.FinishSessionRequest\x1a!.session.v1.FinishSessionResponse\x12K\n" +
+	"\rFinishSession\x12 .session.v1.FinishSessionRequest\x1a!.session.v1.FinishSessionResponse\x12Z\n" +
+	"\x0fScheduleSession\x12\".session.v1.ScheduleSessionRequest\x1a#.session.v1.ScheduleSessionResponse\x12H\n" +
+	"\tOpenLobby\x12\x1c.session.v1.OpenLobbyRequest\x1a\x1d.session.v1.OpenLobbyResponse\x12l\n" +
+	"\x15ListScheduledSessions\x12(.session.v1.ListScheduledSessionsRequest\x1a).session.v1.ListScheduledSessionsResponse\x12K\n" +
 	"\fWatchSession\x12\x1f.session.v1.WatchSessionRequest\x1a\x18.session.v1.SessionEvent0\x01BSZQgithub.com/live-quiz-platform/live-quiz/services/session/api/session/v1;sessionv1b\x06proto3"
 
 var (
@@ -1392,37 +1806,44 @@ func file_session_v1_session_proto_rawDescGZIP() []byte {
 }
 
 var file_session_v1_session_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_session_v1_session_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_session_v1_session_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_session_v1_session_proto_goTypes = []any{
-	(SessionState)(0),             // 0: session.v1.SessionState
-	(SessionEventType)(0),         // 1: session.v1.SessionEventType
-	(*CreateSessionRequest)(nil),  // 2: session.v1.CreateSessionRequest
-	(*CreateSessionResponse)(nil), // 3: session.v1.CreateSessionResponse
-	(*Participant)(nil),           // 4: session.v1.Participant
-	(*GetSessionRequest)(nil),     // 5: session.v1.GetSessionRequest
-	(*LiveOption)(nil),            // 6: session.v1.LiveOption
-	(*LiveQuestion)(nil),          // 7: session.v1.LiveQuestion
-	(*GetSessionResponse)(nil),    // 8: session.v1.GetSessionResponse
-	(*JoinSessionRequest)(nil),    // 9: session.v1.JoinSessionRequest
-	(*JoinSessionResponse)(nil),   // 10: session.v1.JoinSessionResponse
-	(*StartSessionRequest)(nil),   // 11: session.v1.StartSessionRequest
-	(*StartSessionResponse)(nil),  // 12: session.v1.StartSessionResponse
-	(*CloseQuestionRequest)(nil),  // 13: session.v1.CloseQuestionRequest
-	(*CloseQuestionResponse)(nil), // 14: session.v1.CloseQuestionResponse
-	(*SubmitAnswerRequest)(nil),   // 15: session.v1.SubmitAnswerRequest
-	(*SubmitAnswerResponse)(nil),  // 16: session.v1.SubmitAnswerResponse
-	(*NextQuestionRequest)(nil),   // 17: session.v1.NextQuestionRequest
-	(*NextQuestionResponse)(nil),  // 18: session.v1.NextQuestionResponse
-	(*FinishSessionRequest)(nil),  // 19: session.v1.FinishSessionRequest
-	(*FinishSessionResponse)(nil), // 20: session.v1.FinishSessionResponse
-	(*WatchSessionRequest)(nil),   // 21: session.v1.WatchSessionRequest
-	(*SessionEvent)(nil),          // 22: session.v1.SessionEvent
-	(*timestamppb.Timestamp)(nil), // 23: google.protobuf.Timestamp
+	(SessionState)(0),                     // 0: session.v1.SessionState
+	(SessionEventType)(0),                 // 1: session.v1.SessionEventType
+	(*CreateSessionRequest)(nil),          // 2: session.v1.CreateSessionRequest
+	(*CreateSessionResponse)(nil),         // 3: session.v1.CreateSessionResponse
+	(*Participant)(nil),                   // 4: session.v1.Participant
+	(*GetSessionRequest)(nil),             // 5: session.v1.GetSessionRequest
+	(*LiveOption)(nil),                    // 6: session.v1.LiveOption
+	(*LiveQuestion)(nil),                  // 7: session.v1.LiveQuestion
+	(*GetSessionResponse)(nil),            // 8: session.v1.GetSessionResponse
+	(*JoinSessionRequest)(nil),            // 9: session.v1.JoinSessionRequest
+	(*JoinSessionResponse)(nil),           // 10: session.v1.JoinSessionResponse
+	(*StartSessionRequest)(nil),           // 11: session.v1.StartSessionRequest
+	(*StartSessionResponse)(nil),          // 12: session.v1.StartSessionResponse
+	(*CloseQuestionRequest)(nil),          // 13: session.v1.CloseQuestionRequest
+	(*CloseQuestionResponse)(nil),         // 14: session.v1.CloseQuestionResponse
+	(*SubmitAnswerRequest)(nil),           // 15: session.v1.SubmitAnswerRequest
+	(*SubmitAnswerResponse)(nil),          // 16: session.v1.SubmitAnswerResponse
+	(*NextQuestionRequest)(nil),           // 17: session.v1.NextQuestionRequest
+	(*NextQuestionResponse)(nil),          // 18: session.v1.NextQuestionResponse
+	(*FinishSessionRequest)(nil),          // 19: session.v1.FinishSessionRequest
+	(*FinishSessionResponse)(nil),         // 20: session.v1.FinishSessionResponse
+	(*ScheduleSessionRequest)(nil),        // 21: session.v1.ScheduleSessionRequest
+	(*ScheduleSessionResponse)(nil),       // 22: session.v1.ScheduleSessionResponse
+	(*OpenLobbyRequest)(nil),              // 23: session.v1.OpenLobbyRequest
+	(*OpenLobbyResponse)(nil),             // 24: session.v1.OpenLobbyResponse
+	(*ListScheduledSessionsRequest)(nil),  // 25: session.v1.ListScheduledSessionsRequest
+	(*ScheduledSession)(nil),              // 26: session.v1.ScheduledSession
+	(*ListScheduledSessionsResponse)(nil), // 27: session.v1.ListScheduledSessionsResponse
+	(*WatchSessionRequest)(nil),           // 28: session.v1.WatchSessionRequest
+	(*SessionEvent)(nil),                  // 29: session.v1.SessionEvent
+	(*timestamppb.Timestamp)(nil),         // 30: google.protobuf.Timestamp
 }
 var file_session_v1_session_proto_depIdxs = []int32{
 	0,  // 0: session.v1.CreateSessionResponse.state:type_name -> session.v1.SessionState
 	6,  // 1: session.v1.LiveQuestion.options:type_name -> session.v1.LiveOption
-	23, // 2: session.v1.LiveQuestion.deadline_at:type_name -> google.protobuf.Timestamp
+	30, // 2: session.v1.LiveQuestion.deadline_at:type_name -> google.protobuf.Timestamp
 	0,  // 3: session.v1.GetSessionResponse.state:type_name -> session.v1.SessionState
 	4,  // 4: session.v1.GetSessionResponse.participants:type_name -> session.v1.Participant
 	7,  // 5: session.v1.GetSessionResponse.question:type_name -> session.v1.LiveQuestion
@@ -1431,33 +1852,44 @@ var file_session_v1_session_proto_depIdxs = []int32{
 	0,  // 8: session.v1.CloseQuestionResponse.state:type_name -> session.v1.SessionState
 	0,  // 9: session.v1.NextQuestionResponse.state:type_name -> session.v1.SessionState
 	0,  // 10: session.v1.FinishSessionResponse.state:type_name -> session.v1.SessionState
-	1,  // 11: session.v1.SessionEvent.type:type_name -> session.v1.SessionEventType
-	0,  // 12: session.v1.SessionEvent.state:type_name -> session.v1.SessionState
-	4,  // 13: session.v1.SessionEvent.participants:type_name -> session.v1.Participant
-	7,  // 14: session.v1.SessionEvent.question:type_name -> session.v1.LiveQuestion
-	2,  // 15: session.v1.SessionService.CreateSession:input_type -> session.v1.CreateSessionRequest
-	5,  // 16: session.v1.SessionService.GetSession:input_type -> session.v1.GetSessionRequest
-	9,  // 17: session.v1.SessionService.JoinSession:input_type -> session.v1.JoinSessionRequest
-	11, // 18: session.v1.SessionService.StartSession:input_type -> session.v1.StartSessionRequest
-	13, // 19: session.v1.SessionService.CloseQuestion:input_type -> session.v1.CloseQuestionRequest
-	15, // 20: session.v1.SessionService.SubmitAnswer:input_type -> session.v1.SubmitAnswerRequest
-	17, // 21: session.v1.SessionService.NextQuestion:input_type -> session.v1.NextQuestionRequest
-	19, // 22: session.v1.SessionService.FinishSession:input_type -> session.v1.FinishSessionRequest
-	21, // 23: session.v1.SessionService.WatchSession:input_type -> session.v1.WatchSessionRequest
-	3,  // 24: session.v1.SessionService.CreateSession:output_type -> session.v1.CreateSessionResponse
-	8,  // 25: session.v1.SessionService.GetSession:output_type -> session.v1.GetSessionResponse
-	10, // 26: session.v1.SessionService.JoinSession:output_type -> session.v1.JoinSessionResponse
-	12, // 27: session.v1.SessionService.StartSession:output_type -> session.v1.StartSessionResponse
-	14, // 28: session.v1.SessionService.CloseQuestion:output_type -> session.v1.CloseQuestionResponse
-	16, // 29: session.v1.SessionService.SubmitAnswer:output_type -> session.v1.SubmitAnswerResponse
-	18, // 30: session.v1.SessionService.NextQuestion:output_type -> session.v1.NextQuestionResponse
-	20, // 31: session.v1.SessionService.FinishSession:output_type -> session.v1.FinishSessionResponse
-	22, // 32: session.v1.SessionService.WatchSession:output_type -> session.v1.SessionEvent
-	24, // [24:33] is the sub-list for method output_type
-	15, // [15:24] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	30, // 11: session.v1.ScheduleSessionRequest.scheduled_at:type_name -> google.protobuf.Timestamp
+	0,  // 12: session.v1.ScheduleSessionResponse.state:type_name -> session.v1.SessionState
+	0,  // 13: session.v1.OpenLobbyResponse.state:type_name -> session.v1.SessionState
+	30, // 14: session.v1.ScheduledSession.scheduled_at:type_name -> google.protobuf.Timestamp
+	26, // 15: session.v1.ListScheduledSessionsResponse.sessions:type_name -> session.v1.ScheduledSession
+	1,  // 16: session.v1.SessionEvent.type:type_name -> session.v1.SessionEventType
+	0,  // 17: session.v1.SessionEvent.state:type_name -> session.v1.SessionState
+	4,  // 18: session.v1.SessionEvent.participants:type_name -> session.v1.Participant
+	7,  // 19: session.v1.SessionEvent.question:type_name -> session.v1.LiveQuestion
+	2,  // 20: session.v1.SessionService.CreateSession:input_type -> session.v1.CreateSessionRequest
+	5,  // 21: session.v1.SessionService.GetSession:input_type -> session.v1.GetSessionRequest
+	9,  // 22: session.v1.SessionService.JoinSession:input_type -> session.v1.JoinSessionRequest
+	11, // 23: session.v1.SessionService.StartSession:input_type -> session.v1.StartSessionRequest
+	13, // 24: session.v1.SessionService.CloseQuestion:input_type -> session.v1.CloseQuestionRequest
+	15, // 25: session.v1.SessionService.SubmitAnswer:input_type -> session.v1.SubmitAnswerRequest
+	17, // 26: session.v1.SessionService.NextQuestion:input_type -> session.v1.NextQuestionRequest
+	19, // 27: session.v1.SessionService.FinishSession:input_type -> session.v1.FinishSessionRequest
+	21, // 28: session.v1.SessionService.ScheduleSession:input_type -> session.v1.ScheduleSessionRequest
+	23, // 29: session.v1.SessionService.OpenLobby:input_type -> session.v1.OpenLobbyRequest
+	25, // 30: session.v1.SessionService.ListScheduledSessions:input_type -> session.v1.ListScheduledSessionsRequest
+	28, // 31: session.v1.SessionService.WatchSession:input_type -> session.v1.WatchSessionRequest
+	3,  // 32: session.v1.SessionService.CreateSession:output_type -> session.v1.CreateSessionResponse
+	8,  // 33: session.v1.SessionService.GetSession:output_type -> session.v1.GetSessionResponse
+	10, // 34: session.v1.SessionService.JoinSession:output_type -> session.v1.JoinSessionResponse
+	12, // 35: session.v1.SessionService.StartSession:output_type -> session.v1.StartSessionResponse
+	14, // 36: session.v1.SessionService.CloseQuestion:output_type -> session.v1.CloseQuestionResponse
+	16, // 37: session.v1.SessionService.SubmitAnswer:output_type -> session.v1.SubmitAnswerResponse
+	18, // 38: session.v1.SessionService.NextQuestion:output_type -> session.v1.NextQuestionResponse
+	20, // 39: session.v1.SessionService.FinishSession:output_type -> session.v1.FinishSessionResponse
+	22, // 40: session.v1.SessionService.ScheduleSession:output_type -> session.v1.ScheduleSessionResponse
+	24, // 41: session.v1.SessionService.OpenLobby:output_type -> session.v1.OpenLobbyResponse
+	27, // 42: session.v1.SessionService.ListScheduledSessions:output_type -> session.v1.ListScheduledSessionsResponse
+	29, // 43: session.v1.SessionService.WatchSession:output_type -> session.v1.SessionEvent
+	32, // [32:44] is the sub-list for method output_type
+	20, // [20:32] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_session_v1_session_proto_init() }
@@ -1471,7 +1903,7 @@ func file_session_v1_session_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_session_v1_session_proto_rawDesc), len(file_session_v1_session_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   21,
+			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

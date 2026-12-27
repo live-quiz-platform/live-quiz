@@ -45,6 +45,8 @@ type SessionStore interface {
 	ListDueOpenSessions(ctx context.Context, now time.Time) ([]Session, error)
 	SaveAnswer(ctx context.Context, answer Answer) error
 	FinishSession(ctx context.Context, sessionID string) (Session, error)
+	OpenLobby(ctx context.Context, sessionID, joinCode string) (Session, error)
+	ListScheduled(ctx context.Context, ownerID, courseID string) ([]Session, error)
 }
 
 type ParticipantStore interface {
