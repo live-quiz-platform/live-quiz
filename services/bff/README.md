@@ -86,8 +86,11 @@ Prefix global: `/api`
 | `GET` | `/api/courses/:id/groups` | 200 | grupele unui curs (admin) |
 | `POST` | `/api/courses/:id/groups` | 201 | creeaza grupa (admin) |
 | `POST` | `/api/sessions` | 201 | creeaza sesiune din quiz (profesor) |
+| `POST` | `/api/sessions/scheduled` | 201 | programeaza sesiune (profesor) |
+| `GET` | `/api/sessions/scheduled` | 200 | lista sesiuni programate (`?courseId=`) |
 | `GET` | `/api/sessions/:id` | 200 | stare lobby / intrebare (profesor owner) |
 | `POST` | `/api/sessions/join` | 200 | student intra cu cod |
+| `POST` | `/api/sessions/:id/open-lobby` | 200 | deschide lobby din sesiune programata |
 | `POST` | `/api/sessions/:id/start` | 200 | porneste sesiunea |
 | `POST` | `/api/sessions/:id/answers` | 200 | student trimite raspuns |
 | `WS` | `/api/sessions/:id/live` | | evenimente live (`?token=`) |

@@ -28,6 +28,9 @@ describe('Sessions HTTP (e2e)', () => {
     submitAnswer: jest.fn(),
     nextQuestion: jest.fn(),
     finishSession: jest.fn(),
+    scheduleSession: jest.fn(),
+    openLobby: jest.fn(),
+    listScheduledSessions: jest.fn(),
     watchSession: jest.fn(),
   };
 
@@ -463,7 +466,12 @@ describe('Sessions HTTP (e2e)', () => {
   });
 
   it('lets a professor schedule a session without a join code', async () => {
-    await request(app.getHttpServer())
+    sessionClient.scheduleSession.mockResolvedValue({
+      sessionId: 'session-scheduled',
+      state: 'scheduled',
+    });
+
+    const response = await request(app.getHttpServer())
       .post('/api/sessions/scheduled')
       .set('Authorization', authHeader(teacher))
       .send({
@@ -473,6 +481,13 @@ describe('Sessions HTTP (e2e)', () => {
       })
       .expect(201)
       .expect({ sessionId: 'session-scheduled', state: 'scheduled' });
+
+    expect(response.body.joinCode).toBeUndefined();
+    expect(sessionClient.scheduleSession).toHaveBeenCalledWith(teacher, {
+      quizId: 'quiz-1',
+      scheduledAt: '2026-12-28T15:00:00.000Z',
+      courseId: 'course-1',
+    });
   });
 
   it('does not let a student schedule a session', async () => {
@@ -485,6 +500,8 @@ describe('Sessions HTTP (e2e)', () => {
         courseId: 'course-1',
       })
       .expect(403);
+
+    expect(sessionClient.scheduleSession).not.toHaveBeenCalled();
   });
 
   it('returns 400 when schedule is missing scheduledAt', async () => {
@@ -493,10 +510,16 @@ describe('Sessions HTTP (e2e)', () => {
       .set('Authorization', authHeader(teacher))
       .send({ quizId: 'quiz-1', courseId: 'course-1' })
       .expect(400);
+
+    expect(sessionClient.scheduleSession).not.toHaveBeenCalled();
   });
 
   it('maps a past scheduledAt to 412', async () => {
-    await request(app.getHttpServer())
+    sessionClient.scheduleSession.mockRejectedValue(
+      new PreconditionFailedException('scheduled_at must be in the future'),
+    );
+
+    const response = await request(app.getHttpServer())
       .post('/api/sessions/scheduled')
       .set('Authorization', authHeader(teacher))
       .send({
@@ -505,9 +528,17 @@ describe('Sessions HTTP (e2e)', () => {
         courseId: 'course-1',
       })
       .expect(412);
+
+    expect(response.body.message).toBe('scheduled_at must be in the future');
   });
 
   it('lets the owner professor open the lobby and receive a join code', async () => {
+    sessionClient.openLobby.mockResolvedValue({
+      sessionId: 'session-scheduled',
+      joinCode: 'AB3DEF',
+      state: 'lobby',
+    });
+
     await request(app.getHttpServer())
       .post('/api/sessions/session-scheduled/open-lobby')
       .set('Authorization', authHeader(teacher))
@@ -517,6 +548,11 @@ describe('Sessions HTTP (e2e)', () => {
         joinCode: 'AB3DEF',
         state: 'lobby',
       });
+
+    expect(sessionClient.openLobby).toHaveBeenCalledWith(
+      teacher,
+      'session-scheduled',
+    );
   });
 
   it('does not let a student open the lobby', async () => {
@@ -524,49 +560,73 @@ describe('Sessions HTTP (e2e)', () => {
       .post('/api/sessions/session-scheduled/open-lobby')
       .set('Authorization', authHeader(student))
       .expect(403);
+
+    expect(sessionClient.openLobby).not.toHaveBeenCalled();
   });
 
   it('maps opening a session that is not scheduled to 412', async () => {
-    await request(app.getHttpServer())
+    sessionClient.openLobby.mockRejectedValue(
+      new PreconditionFailedException('session is not scheduled'),
+    );
+
+    const response = await request(app.getHttpServer())
       .post('/api/sessions/session-1/open-lobby')
       .set('Authorization', authHeader(teacher))
       .expect(412);
+
+    expect(response.body.message).toBe('session is not scheduled');
   });
 
   it('lists scheduled sessions for the professor', async () => {
+    const listed = {
+      sessions: [
+        {
+          sessionId: 'session-scheduled',
+          quizId: 'quiz-1',
+          courseId: 'course-1',
+          title: 'Seminar quiz',
+          scheduledAt: '2026-12-28T15:00:00.000Z',
+        },
+      ],
+    };
+    sessionClient.listScheduledSessions.mockResolvedValue(listed);
+
     await request(app.getHttpServer())
       .get('/api/sessions/scheduled')
       .set('Authorization', authHeader(teacher))
       .expect(200)
-      .expect({
-        sessions: [
-          {
-            sessionId: 'session-scheduled',
-            quizId: 'quiz-1',
-            courseId: 'course-1',
-            title: 'Seminar quiz',
-            scheduledAt: '2026-12-28T15:00:00.000Z',
-          },
-        ],
-      });
+      .expect(listed);
+
+    expect(sessionClient.listScheduledSessions).toHaveBeenCalledWith(
+      teacher,
+      undefined,
+    );
   });
 
   it('filters scheduled sessions by courseId', async () => {
+    const listed = {
+      sessions: [
+        {
+          sessionId: 'session-scheduled',
+          quizId: 'quiz-1',
+          courseId: 'course-1',
+          title: 'Seminar quiz',
+          scheduledAt: '2026-12-28T15:00:00.000Z',
+        },
+      ],
+    };
+    sessionClient.listScheduledSessions.mockResolvedValue(listed);
+
     await request(app.getHttpServer())
       .get('/api/sessions/scheduled?courseId=course-1')
       .set('Authorization', authHeader(teacher))
       .expect(200)
-      .expect({
-        sessions: [
-          {
-            sessionId: 'session-scheduled',
-            quizId: 'quiz-1',
-            courseId: 'course-1',
-            title: 'Seminar quiz',
-            scheduledAt: '2026-12-28T15:00:00.000Z',
-          },
-        ],
-      });
+      .expect(listed);
+
+    expect(sessionClient.listScheduledSessions).toHaveBeenCalledWith(
+      teacher,
+      'course-1',
+    );
   });
 
   it('does not let a student list scheduled sessions', async () => {
@@ -574,5 +634,7 @@ describe('Sessions HTTP (e2e)', () => {
       .get('/api/sessions/scheduled')
       .set('Authorization', authHeader(student))
       .expect(403);
+
+    expect(sessionClient.listScheduledSessions).not.toHaveBeenCalled();
   });
 });

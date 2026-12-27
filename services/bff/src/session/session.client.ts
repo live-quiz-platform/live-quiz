@@ -50,6 +50,29 @@ export type SubmitAnswerResult = {
   accepted: boolean;
 };
 
+export type ScheduleSessionInput = {
+  quizId: string;
+  scheduledAt: string;
+  courseId: string;
+};
+
+export type ScheduledSessionCreated = {
+  sessionId: string;
+  state: string;
+};
+
+export type ScheduledSessionSummary = {
+  sessionId: string;
+  quizId: string;
+  courseId: string;
+  title: string;
+  scheduledAt: string;
+};
+
+export type ScheduledSessionList = {
+  sessions: ScheduledSessionSummary[];
+};
+
 export type SessionEvent = {
   sessionId: string;
   type: string;
@@ -109,6 +132,21 @@ export interface SessionClient {
     identity: CallerIdentity,
     sessionId: string,
   ): Promise<SessionCommandResult>;
+
+  scheduleSession(
+    identity: CallerIdentity,
+    input: ScheduleSessionInput,
+  ): Promise<ScheduledSessionCreated>;
+
+  openLobby(
+    identity: CallerIdentity,
+    sessionId: string,
+  ): Promise<CreatedSession>;
+
+  listScheduledSessions(
+    identity: CallerIdentity,
+    courseId?: string,
+  ): Promise<ScheduledSessionList>;
 
   watchSession(
     identity: CallerIdentity,

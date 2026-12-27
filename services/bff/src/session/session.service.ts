@@ -55,6 +55,24 @@ export class SessionService {
     return this.sessionClient.finishSession(identity, sessionId);
   }
 
+  scheduleSession(
+    identity: CallerIdentity,
+    input: { quizId: string; scheduledAt: string; courseId: string },
+  ) {
+    this.requireProfessor(identity);
+    return this.sessionClient.scheduleSession(identity, input);
+  }
+
+  openLobby(identity: CallerIdentity, sessionId: string) {
+    this.requireProfessor(identity);
+    return this.sessionClient.openLobby(identity, sessionId);
+  }
+
+  listScheduledSessions(identity: CallerIdentity, courseId?: string) {
+    this.requireProfessor(identity);
+    return this.sessionClient.listScheduledSessions(identity, courseId);
+  }
+
   watchSession(
     identity: CallerIdentity,
     sessionId: string,
