@@ -319,8 +319,11 @@ BFF verifica JWT local si trimite `x-user-id` / `x-user-role` catre session (`pr
 | Method | Path | Rol | Note |
 |--------|------|-----|------|
 | `POST` | `/api/sessions` | `professor` | `201`; body: `{ "quizId" }` |
+| `POST` | `/api/sessions/scheduled` | `professor` | `201`; body: `{ "quizId", "scheduledAt", "courseId" }` |
+| `GET` | `/api/sessions/scheduled` | `professor` | lista sesiunilor `scheduled`; query optional `courseId` |
 | `GET` | `/api/sessions/:id` | `professor` owner | stare, cod, participanti, intrebarea curenta fara `isCorrect` |
 | `POST` | `/api/sessions/join` | `student` | `200`; body: `{ "code" }` |
+| `POST` | `/api/sessions/:id/open-lobby` | `professor` owner | `200`; `scheduled` → `lobby`, intoarce `joinCode` |
 | `POST` | `/api/sessions/:id/start` | `professor` owner | `200` |
 | `POST` | `/api/sessions/:id/close-question` | `professor` owner | `200` |
 | `POST` | `/api/sessions/:id/next` | `professor` owner | `200` |
@@ -361,7 +364,42 @@ BFF deschide `WatchSession` si retrimite evenimentele JSON. Profesorul si partic
 }
 ```
 
-`question` lipseste in lobby. `state`: `lobby` | `question_open` | `question_closed` | `finished`.
+`question` lipseste in lobby si in `scheduled`. `state`: `scheduled` | `lobby` | `question_open` | `question_closed` | `finished`.
+
+Programare:
+
+```json
+{
+  "sessionId": "session-scheduled",
+  "state": "scheduled"
+}
+```
+
+Open lobby:
+
+```json
+{
+  "sessionId": "session-scheduled",
+  "joinCode": "AB3DEF",
+  "state": "lobby"
+}
+```
+
+Lista programate:
+
+```json
+{
+  "sessions": [
+    {
+      "sessionId": "session-scheduled",
+      "quizId": "quiz-1",
+      "courseId": "course-1",
+      "title": "Seminar quiz",
+      "scheduledAt": "2026-12-28T15:00:00.000Z"
+    }
+  ]
+}
+```
 
 Join:
 
@@ -404,7 +442,7 @@ Eveniment WS:
 | `401` | Bearer / token WS lipsa sau JWT invalid |
 | `403` | rol nepermis pe BFF sau `PERMISSION_DENIED` din session |
 | `404` | quiz, sesiune sau cod inexistente |
-| `412` | preconditie: quiz gol, sesiune nu e in lobby, join duplicat, comanda in starea gresita, raspuns tarziu / duplicat / optiune invalida, finish inainte de ultima intrebare inchisa |
+| `412` | preconditie: quiz gol, data programata in trecut, sesiune nu e `scheduled` / nu e in lobby, join duplicat, comanda in starea gresita, raspuns tarziu / duplicat / optiune invalida, finish inainte de ultima intrebare inchisa |
 | `503` / `502` | session indisponibil / eroare generica |
 
 #### Exemple
@@ -415,6 +453,16 @@ curl -s -X POST http://localhost:3001/api/sessions \
   -H 'Authorization: Bearer ACCESS_TOKEN' \
   -H 'Content-Type: application/json' \
   -d '{"quizId":"REPLACE_WITH_QUIZ_ID"}'
+
+# profesor: programeaza sesiune
+curl -s -X POST http://localhost:3001/api/sessions/scheduled \
+  -H 'Authorization: Bearer ACCESS_TOKEN' \
+  -H 'Content-Type: application/json' \
+  -d '{"quizId":"REPLACE_WITH_QUIZ_ID","scheduledAt":"2026-12-28T15:00:00.000Z","courseId":"REPLACE_WITH_COURSE_ID"}'
+
+# profesor: deschide lobby-ul sesiunii programate
+curl -s -X POST http://localhost:3001/api/sessions/SESSION_ID/open-lobby \
+  -H 'Authorization: Bearer ACCESS_TOKEN'
 
 # student: intra cu codul
 curl -s -X POST http://localhost:3001/api/sessions/join \
@@ -438,7 +486,6 @@ Asteapta RPC-uri pe session care nu sunt pe `main`; BFF nu le inventeaza:
 | Clasament dupa finish | `ranking` pe `GetSession` / `session_finished` | [PR #296](https://github.com/live-quiz-platform/live-quiz/pull/296) |
 | Contor profesor `answeredCount` / `connectedCount` | `answer_progress` | PR #296 |
 | Reconectare student | `SetPresence`, `GetSession` pentru participant, `remainingMs`, `alreadyAnswered`, `optionIds` | PR #296 |
-| Programare | `ScheduleSession`, `OpenLobby`, `ListScheduledSessions` | [PR #297](https://github.com/live-quiz-platform/live-quiz/pull/297) |
 
 ---
 

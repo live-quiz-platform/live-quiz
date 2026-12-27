@@ -9,6 +9,10 @@ import {
   CreatedSession,
   JoinedSession,
   LiveQuestion,
+  ScheduleSessionInput,
+  ScheduledSessionCreated,
+  ScheduledSessionList,
+  ScheduledSessionSummary,
   SessionClient,
   SessionCommandResult,
   SessionDetails,
@@ -47,6 +51,14 @@ type ProtoQuestion = {
   type?: string;
   options?: ProtoOption[];
   deadlineAt?: ProtoTimestamp | string;
+};
+
+type ProtoScheduledSession = {
+  sessionId?: string;
+  quizId?: string;
+  courseId?: string;
+  title?: string;
+  scheduledAt?: ProtoTimestamp | string;
 };
 
 type ProtoSessionEvent = {
@@ -96,6 +108,22 @@ type SessionServiceClient = {
   finishSession: GrpcUnary<
     { sessionId: string },
     { sessionId?: string; state?: string }
+  >;
+  scheduleSession: GrpcUnary<
+    {
+      quizId: string;
+      scheduledAt: { seconds: number; nanos: number };
+      courseId: string;
+    },
+    { sessionId?: string; state?: string }
+  >;
+  openLobby: GrpcUnary<
+    { sessionId: string },
+    { sessionId?: string; joinCode?: string; state?: string }
+  >;
+  listScheduledSessions: GrpcUnary<
+    { courseId?: string },
+    { sessions?: ProtoScheduledSession[] }
   >;
   watchSession: (
     request: { sessionId: string },
@@ -209,6 +237,53 @@ export class GrpcSessionClient implements SessionClient, OnModuleDestroy {
     return this.call(() =>
       this.unary(client, client.finishSession, identity, { sessionId }),
     ).then((response) => this.toCommandResult(response, sessionId));
+  }
+
+  scheduleSession(
+    identity: CallerIdentity,
+    input: ScheduleSessionInput,
+  ): Promise<ScheduledSessionCreated> {
+    const client = this.getClient();
+    return this.call(() =>
+      this.unary(client, client.scheduleSession, identity, {
+        quizId: input.quizId,
+        scheduledAt: this.toTimestamp(input.scheduledAt),
+        courseId: input.courseId,
+      }),
+    ).then((response) => ({
+      sessionId: response.sessionId ?? '',
+      state: this.toState(response.state),
+    }));
+  }
+
+  openLobby(
+    identity: CallerIdentity,
+    sessionId: string,
+  ): Promise<CreatedSession> {
+    const client = this.getClient();
+    return this.call(() =>
+      this.unary(client, client.openLobby, identity, { sessionId }),
+    ).then((response) => ({
+      sessionId: response.sessionId ?? sessionId,
+      joinCode: response.joinCode ?? '',
+      state: this.toState(response.state),
+    }));
+  }
+
+  listScheduledSessions(
+    identity: CallerIdentity,
+    courseId?: string,
+  ): Promise<ScheduledSessionList> {
+    const client = this.getClient();
+    return this.call(() =>
+      this.unary(client, client.listScheduledSessions, identity, {
+        courseId: courseId ?? '',
+      }),
+    ).then((response) => ({
+      sessions: (response.sessions ?? []).map((session) =>
+        this.toScheduledSession(session),
+      ),
+    }));
   }
 
   watchSession(
@@ -406,6 +481,26 @@ export class GrpcSessionClient implements SessionClient, OnModuleDestroy {
     };
   }
 
+  private toScheduledSession(
+    session: ProtoScheduledSession,
+  ): ScheduledSessionSummary {
+    return {
+      sessionId: session.sessionId ?? '',
+      quizId: session.quizId ?? '',
+      courseId: session.courseId ?? '',
+      title: session.title ?? '',
+      scheduledAt: this.toIso(session.scheduledAt) ?? '',
+    };
+  }
+
+  private toTimestamp(value: string): { seconds: number; nanos: number } {
+    const millis = Date.parse(value);
+    return {
+      seconds: Math.floor(millis / 1000),
+      nanos: (millis % 1000) * 1e6,
+    };
+  }
+
   private toIso(value: ProtoTimestamp | string | undefined): string | undefined {
     if (!value) {
       return undefined;
@@ -433,6 +528,8 @@ export class GrpcSessionClient implements SessionClient, OnModuleDestroy {
         return 'question_closed';
       case 'SESSION_STATE_FINISHED':
         return 'finished';
+      case 'SESSION_STATE_SCHEDULED':
+        return 'scheduled';
       default:
         return state ?? '';
     }

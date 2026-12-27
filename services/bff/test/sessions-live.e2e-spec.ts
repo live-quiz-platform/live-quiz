@@ -28,6 +28,9 @@ describe('Sessions WebSocket (e2e)', () => {
     submitAnswer: jest.fn(),
     nextQuestion: jest.fn(),
     finishSession: jest.fn(),
+    scheduleSession: jest.fn(),
+    openLobby: jest.fn(),
+    listScheduledSessions: jest.fn(),
     watchSession: jest.fn(),
   };
 
