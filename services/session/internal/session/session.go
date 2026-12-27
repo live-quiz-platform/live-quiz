@@ -42,6 +42,7 @@ type Answer struct {
 	UserID           string
 	OptionIDs        []string
 	Score            float64
+	AnswerTimeMs     int64
 }
 
 type Option struct {

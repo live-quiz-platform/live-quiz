@@ -101,12 +101,27 @@ func SubmitAnswer(
 		return err
 	}
 
+	answerTimeMs := int64(0)
+	if item.DeadlineAt != nil {
+		remaining := item.DeadlineAt.UTC().Sub(now.UTC())
+		configured := time.Duration(item.TimePerQuestionSeconds) * time.Second
+		elapsed := configured - remaining
+		if elapsed < 0 {
+			elapsed = 0
+		}
+		if elapsed > configured {
+			elapsed = configured
+		}
+		answerTimeMs = elapsed.Milliseconds()
+	}
+
 	return store.SaveAnswer(ctx, Answer{
 		SessionID:        item.ID,
 		QuestionPosition: question.Position,
 		UserID:           userID,
 		OptionIDs:        optionIDs,
 		Score:            scoreAnswer(question, optionIDs),
+		AnswerTimeMs:     answerTimeMs,
 	})
 }
 
