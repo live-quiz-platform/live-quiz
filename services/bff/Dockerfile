@@ -15,6 +15,8 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV IDENTITY_PROTO_PATH=/app/proto/identity/v1/identity.proto
 ENV QUIZ_BANK_PROTO_ROOT=/app/proto
+ENV COURSE_PROTO_PATH=/app/proto/course/v1/course.proto
+ENV SESSION_PROTO_PATH=/app/proto/session/v1/session.proto
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
