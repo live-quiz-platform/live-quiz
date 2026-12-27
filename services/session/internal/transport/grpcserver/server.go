@@ -71,12 +71,17 @@ func (s *Server) WatchSession(
 		return err
 	}
 
-	events, unsubscribe := s.hub.Subscribe(item.ID)
-	defer unsubscribe()
-
 	participants, err := s.store.ListParticipants(stream.Context(), item.ID)
 	if err != nil {
 		return err
+	}
+
+	var ranking []session.RankingEntry
+	if item.State == session.StateFinished {
+		ranking, err = s.store.ListRanking(stream.Context(), item.ID)
+		if err != nil {
+			return err
+		}
 	}
 
 	if err := stream.Send(sessionEvent(session.Event{
@@ -86,15 +91,26 @@ func (s *Server) WatchSession(
 		JoinCode:     item.JoinCode,
 		Participants: participants,
 		Question:     session.CurrentPublicQuestion(item),
+		Ranking:      ranking,
 	})); err != nil {
 		return err
 	}
+
+	if item.State == session.StateFinished {
+		return nil
+	}
+
+	events, unsubscribe := s.hub.Subscribe(item.ID)
+	defer unsubscribe()
 
 	for {
 		select {
 		case <-stream.Context().Done():
 			return stream.Context().Err()
 		case event := <-events:
+			if event.Type == session.EventAnswerProgress && role != session.RoleProfessor {
+				continue
+			}
 			if err := stream.Send(sessionEvent(event)); err != nil {
 				return err
 			}
@@ -108,6 +124,7 @@ func sessionParticipants(participants []session.Participant) []*sessionv1.Partic
 		mapped = append(mapped, &sessionv1.Participant{
 			UserId:      participant.UserID,
 			DisplayName: participant.DisplayName,
+			Connected:   participant.Connected,
 		})
 	}
 	return mapped
@@ -128,16 +145,37 @@ func sessionEvent(event session.Event) *sessionv1.SessionEvent {
 		eventType = sessionv1.SessionEventType_SESSION_EVENT_TYPE_QUESTION_CLOSED
 	case session.EventSessionFinished:
 		eventType = sessionv1.SessionEventType_SESSION_EVENT_TYPE_SESSION_FINISHED
+	case session.EventAnswerProgress:
+		eventType = sessionv1.SessionEventType_SESSION_EVENT_TYPE_ANSWER_PROGRESS
 	}
 
-	return &sessionv1.SessionEvent{
+	payload := &sessionv1.SessionEvent{
 		SessionId:    event.SessionID,
 		Type:         eventType,
 		State:        sessionState(event.State),
 		JoinCode:     event.JoinCode,
 		Participants: sessionParticipants(event.Participants),
 		Question:     liveQuestion(event.Question),
+		Ranking:      sessionRanking(event.Ranking),
 	}
+	if event.Type == session.EventAnswerProgress {
+		payload.AnswerProgress = &sessionv1.AnswerProgress{
+			AnsweredCount:  int32(event.AnsweredCount),
+			ConnectedCount: int32(event.ConnectedCount),
+		}
+	}
+	return payload
+}
+
+func sessionRanking(ranking []session.RankingEntry) []*sessionv1.RankingEntry {
+	mapped := make([]*sessionv1.RankingEntry, 0, len(ranking))
+	for _, entry := range ranking {
+		mapped = append(mapped, &sessionv1.RankingEntry{
+			DisplayName: entry.DisplayName,
+			Score:       entry.Score,
+		})
+	}
+	return mapped
 }
 
 func liveQuestion(question *session.PublicQuestion) *sessionv1.LiveQuestion {
@@ -270,11 +308,17 @@ func (s *Server) FinishSession(
 		return nil, err
 	}
 
+	ranking, err := s.store.ListRanking(ctx, item.ID)
+	if err != nil {
+		return nil, err
+	}
+
 	s.PublishSessionEvent(session.Event{
 		SessionID: item.ID,
 		Type:      session.EventSessionFinished,
 		State:     item.State,
 		JoinCode:  item.JoinCode,
+		Ranking:   ranking,
 	})
 
 	return &sessionv1.FinishSessionResponse{
@@ -291,7 +335,42 @@ func (s *Server) SubmitAnswer(
 	if err := session.SubmitAnswer(ctx, s.store, userID, role, req.GetSessionId(), req.GetOptionIds(), time.Now().UTC()); err != nil {
 		return nil, err
 	}
+
+	item, err := s.store.GetByID(ctx, req.GetSessionId())
+	if err != nil {
+		return nil, err
+	}
+	if err := s.publishAnswerProgress(ctx, item); err != nil {
+		return nil, err
+	}
+
 	return &sessionv1.SubmitAnswerResponse{Accepted: true}, nil
+}
+
+func (s *Server) publishAnswerProgress(ctx context.Context, item session.Session) error {
+	answeredCount := 0
+	if item.CurrentQuestionPosition != nil {
+		count, err := s.store.CountAnswersForQuestion(ctx, item.ID, *item.CurrentQuestionPosition)
+		if err != nil {
+			return err
+		}
+		answeredCount = count
+	}
+
+	connectedCount, err := s.store.CountConnectedParticipants(ctx, item.ID)
+	if err != nil {
+		return err
+	}
+
+	s.PublishSessionEvent(session.Event{
+		SessionID:      item.ID,
+		Type:           session.EventAnswerProgress,
+		State:          item.State,
+		JoinCode:       item.JoinCode,
+		AnsweredCount:  answeredCount,
+		ConnectedCount: connectedCount,
+	})
+	return nil
 }
 
 func (s *Server) RunDeadlineClock(ctx context.Context) {
@@ -371,10 +450,38 @@ func (s *Server) JoinSession(
 		Participants: []session.Participant{participant},
 	})
 
+	if err := s.publishAnswerProgress(ctx, item); err != nil {
+		return nil, err
+	}
+
 	return &sessionv1.JoinSessionResponse{
 		SessionId: item.ID,
 		State:     sessionState(item.State),
 	}, nil
+}
+
+func (s *Server) SetPresence(
+	ctx context.Context,
+	req *sessionv1.SetPresenceRequest,
+) (*sessionv1.SetPresenceResponse, error) {
+	userID, role := callerFromContext(ctx)
+	item, changed, err := session.SetPresence(
+		ctx,
+		s.store,
+		userID,
+		role,
+		req.GetSessionId(),
+		req.GetConnected(),
+	)
+	if err != nil {
+		return nil, err
+	}
+	if changed {
+		if err := s.publishAnswerProgress(ctx, item); err != nil {
+			return nil, err
+		}
+	}
+	return &sessionv1.SetPresenceResponse{}, nil
 }
 
 func (s *Server) GetSession(
@@ -392,12 +499,37 @@ func (s *Server) GetSession(
 		return nil, err
 	}
 
+	var ranking []session.RankingEntry
+	if item.State == session.StateFinished {
+		ranking, err = s.store.ListRanking(ctx, item.ID)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	alreadyAnswered := false
+	var optionIDs []string
+	if role == session.RoleStudent && item.CurrentQuestionPosition != nil {
+		ids, found, err := s.store.GetAnswerOptionIDs(ctx, item.ID, userID, *item.CurrentQuestionPosition)
+		if err != nil {
+			return nil, err
+		}
+		if found {
+			alreadyAnswered = true
+			optionIDs = ids
+		}
+	}
+
 	return &sessionv1.GetSessionResponse{
-		SessionId:    item.ID,
-		JoinCode:     item.JoinCode,
-		State:        sessionState(item.State),
-		Participants: sessionParticipants(participants),
-		Question:     liveQuestion(session.CurrentPublicQuestion(item)),
+		SessionId:       item.ID,
+		JoinCode:        item.JoinCode,
+		State:           sessionState(item.State),
+		Participants:    sessionParticipants(participants),
+		Question:        liveQuestion(session.CurrentPublicQuestion(item)),
+		Ranking:         sessionRanking(ranking),
+		RemainingMs:     session.RemainingMs(item, time.Now().UTC()),
+		AlreadyAnswered: alreadyAnswered,
+		OptionIds:       optionIDs,
 	}, nil
 }
 

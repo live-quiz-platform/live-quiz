@@ -41,6 +41,9 @@ func CloseQuestion(
 	if item.OwnerID != userID {
 		return Session{}, ErrPermissionDenied
 	}
+	if item.State == StateFinished {
+		return Session{}, ErrSessionFinished
+	}
 	if item.State != StateQuestionOpen {
 		return Session{}, ErrQuestionNotOpen
 	}
@@ -85,6 +88,9 @@ func SubmitAnswer(
 			return ErrSessionNotFound
 		}
 		return err
+	}
+	if item.State == StateFinished {
+		return ErrSessionFinished
 	}
 	if item.State != StateQuestionOpen {
 		return ErrQuestionNotOpen

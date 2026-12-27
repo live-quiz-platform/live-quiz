@@ -253,7 +253,7 @@ func (r *Repository) SaveParticipant(ctx context.Context, sessionID string, part
 func (r *Repository) ListParticipants(ctx context.Context, sessionID string) ([]session.Participant, error) {
 	rows, err := r.pool.Query(
 		ctx,
-		`SELECT user_id, display_name
+		`SELECT user_id, display_name, connected
 		 FROM session_participants
 		 WHERE session_id = $1
 		 ORDER BY joined_at, user_id`,
@@ -267,7 +267,7 @@ func (r *Repository) ListParticipants(ctx context.Context, sessionID string) ([]
 	participants := make([]session.Participant, 0)
 	for rows.Next() {
 		var participant session.Participant
-		if err := rows.Scan(&participant.UserID, &participant.DisplayName); err != nil {
+		if err := rows.Scan(&participant.UserID, &participant.DisplayName, &participant.Connected); err != nil {
 			return nil, fmt.Errorf("scan participant: %w", err)
 		}
 		participants = append(participants, participant)
@@ -276,6 +276,27 @@ func (r *Repository) ListParticipants(ctx context.Context, sessionID string) ([]
 		return nil, fmt.Errorf("iterate participants: %w", err)
 	}
 	return participants, nil
+}
+
+func (r *Repository) SetParticipantConnected(
+	ctx context.Context,
+	sessionID string,
+	userID string,
+	connected bool,
+) (bool, error) {
+	tag, err := r.pool.Exec(
+		ctx,
+		`UPDATE session_participants
+		 SET connected = $3
+		 WHERE session_id = $1 AND user_id = $2 AND connected IS DISTINCT FROM $3`,
+		sessionID,
+		userID,
+		connected,
+	)
+	if err != nil {
+		return false, fmt.Errorf("set participant connected: %w", err)
+	}
+	return tag.RowsAffected() > 0, nil
 }
 
 func (r *Repository) HasParticipant(ctx context.Context, sessionID, userID string) (bool, error) {
@@ -294,6 +315,43 @@ func (r *Repository) HasParticipant(ctx context.Context, sessionID, userID strin
 		return false, fmt.Errorf("check participant: %w", err)
 	}
 	return joined, nil
+}
+
+func (r *Repository) ListRanking(ctx context.Context, sessionID string) ([]session.RankingEntry, error) {
+	rows, err := r.pool.Query(
+		ctx,
+		`SELECT
+			p.display_name,
+			COALESCE(SUM(a.score), 0) AS score
+		 FROM session_participants p
+		 LEFT JOIN session_answers a
+		   ON a.session_id = p.session_id
+		  AND a.user_id = p.user_id
+		 WHERE p.session_id = $1
+		 GROUP BY p.user_id, p.display_name
+		 ORDER BY
+			COALESCE(SUM(a.score), 0) DESC,
+			MAX(a.submitted_at) ASC NULLS LAST,
+			p.display_name ASC`,
+		sessionID,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("list ranking: %w", err)
+	}
+	defer rows.Close()
+
+	ranking := make([]session.RankingEntry, 0)
+	for rows.Next() {
+		var entry session.RankingEntry
+		if err := rows.Scan(&entry.DisplayName, &entry.Score); err != nil {
+			return nil, fmt.Errorf("scan ranking: %w", err)
+		}
+		ranking = append(ranking, entry)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate ranking: %w", err)
+	}
+	return ranking, nil
 }
 
 func (r *Repository) HasConnectedParticipant(ctx context.Context, sessionID string) (bool, error) {
@@ -404,6 +462,62 @@ func (r *Repository) SaveAnswer(ctx context.Context, answer session.Answer) erro
 		return fmt.Errorf("save answer: %w", err)
 	}
 	return nil
+}
+
+func (r *Repository) GetAnswerOptionIDs(
+	ctx context.Context,
+	sessionID string,
+	userID string,
+	questionPosition int,
+) ([]string, bool, error) {
+	var optionIDs []string
+	err := r.pool.QueryRow(
+		ctx,
+		`SELECT option_ids
+		 FROM session_answers
+		 WHERE session_id = $1 AND user_id = $2 AND question_position = $3`,
+		sessionID,
+		userID,
+		questionPosition,
+	).Scan(&optionIDs)
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return nil, false, nil
+		}
+		return nil, false, fmt.Errorf("get answer option ids: %w", err)
+	}
+	return optionIDs, true, nil
+}
+
+func (r *Repository) CountAnswersForQuestion(ctx context.Context, sessionID string, questionPosition int) (int, error) {
+	var count int
+	err := r.pool.QueryRow(
+		ctx,
+		`SELECT COUNT(*)
+		 FROM session_answers
+		 WHERE session_id = $1 AND question_position = $2`,
+		sessionID,
+		questionPosition,
+	).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("count answers for question: %w", err)
+	}
+	return count, nil
+}
+
+func (r *Repository) CountConnectedParticipants(ctx context.Context, sessionID string) (int, error) {
+	var count int
+	err := r.pool.QueryRow(
+		ctx,
+		`SELECT COUNT(*)
+		 FROM session_participants
+		 WHERE session_id = $1 AND connected = TRUE`,
+		sessionID,
+	).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("count connected participants: %w", err)
+	}
+	return count, nil
 }
 
 func (r *Repository) loadOptions(ctx context.Context, questionID string) ([]session.Option, error) {

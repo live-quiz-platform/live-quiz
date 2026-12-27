@@ -39,6 +39,9 @@ func StartSession(
 	if item.OwnerID != userID {
 		return Session{}, ErrPermissionDenied
 	}
+	if item.State == StateFinished {
+		return Session{}, ErrSessionFinished
+	}
 	if item.State != StateLobby {
 		return Session{}, ErrStartNotLobby
 	}

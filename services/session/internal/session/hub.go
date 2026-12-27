@@ -9,20 +9,30 @@ const (
 	EventQuestionOpened    = "question_opened"
 	EventQuestionClosed    = "question_closed"
 	EventSessionFinished   = "session_finished"
+	EventAnswerProgress    = "answer_progress"
 )
 
 type Event struct {
-	SessionID    string
-	Type         string
-	State        string
-	JoinCode     string
-	Participants []Participant
-	Question     *PublicQuestion
+	SessionID      string
+	Type           string
+	State          string
+	JoinCode       string
+	Participants   []Participant
+	Question       *PublicQuestion
+	Ranking        []RankingEntry
+	AnsweredCount  int
+	ConnectedCount int
 }
 
 type Participant struct {
 	UserID      string
 	DisplayName string
+	Connected   bool
+}
+
+type RankingEntry struct {
+	DisplayName string
+	Score       float64
 }
 
 type Hub struct {

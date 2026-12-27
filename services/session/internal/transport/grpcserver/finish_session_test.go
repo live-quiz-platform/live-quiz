@@ -10,7 +10,6 @@ import (
 	"github.com/live-quiz-platform/live-quiz/services/session/internal/session/postgres"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 func TestFinishSessionInLobbyRejected(t *testing.T) {
@@ -100,7 +99,6 @@ func TestFinishSessionSetsFinishedAndEmitsSessionFinished(t *testing.T) {
 	if event.GetState() != sessionv1.SessionState_SESSION_STATE_FINISHED {
 		t.Fatalf("session_finished state = %s, want finished", event.GetState())
 	}
-	assertNoRankingPayload(t, event.ProtoReflect().Descriptor())
 }
 
 func TestFinishSessionReleasesJoinCodeForNewSession(t *testing.T) {
@@ -160,17 +158,6 @@ func recvSessionFinished(t *testing.T, stream sessionv1.SessionService_WatchSess
 		}
 		if event.GetType() == sessionv1.SessionEventType_SESSION_EVENT_TYPE_SESSION_FINISHED {
 			return event
-		}
-	}
-}
-
-func assertNoRankingPayload(t *testing.T, descriptor protoreflect.MessageDescriptor) {
-	t.Helper()
-	fields := descriptor.Fields()
-	for i := 0; i < fields.Len(); i++ {
-		switch string(fields.Get(i).Name()) {
-		case "ranking", "rankings", "standings", "scores", "score":
-			t.Fatalf("session_finished must not include ranking field %s", fields.Get(i).Name())
 		}
 	}
 }

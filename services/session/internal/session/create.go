@@ -2,11 +2,9 @@ package session
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -25,6 +23,7 @@ var (
 	ErrSessionNotFound    = status.Error(codes.NotFound, "session not found")
 	ErrEmptyQuiz          = status.Error(codes.FailedPrecondition, "quiz has no questions")
 	ErrInactiveCaller     = status.Error(codes.FailedPrecondition, "caller is inactive")
+	ErrSessionFinished    = status.Error(codes.FailedPrecondition, "session is finished")
 )
 
 type UserLookup interface {
@@ -44,6 +43,9 @@ type SessionStore interface {
 	CloseDueQuestion(ctx context.Context, sessionID string, now time.Time) (Session, error)
 	ListDueOpenSessions(ctx context.Context, now time.Time) ([]Session, error)
 	SaveAnswer(ctx context.Context, answer Answer) error
+	GetAnswerOptionIDs(ctx context.Context, sessionID, userID string, questionPosition int) ([]string, bool, error)
+	CountAnswersForQuestion(ctx context.Context, sessionID string, questionPosition int) (int, error)
+	CountConnectedParticipants(ctx context.Context, sessionID string) (int, error)
 	FinishSession(ctx context.Context, sessionID string) (Session, error)
 }
 
@@ -51,6 +53,8 @@ type ParticipantStore interface {
 	SaveParticipant(ctx context.Context, sessionID string, participant Participant) error
 	ListParticipants(ctx context.Context, sessionID string) ([]Participant, error)
 	HasParticipant(ctx context.Context, sessionID, userID string) (bool, error)
+	SetParticipantConnected(ctx context.Context, sessionID, userID string, connected bool) (bool, error)
+	ListRanking(ctx context.Context, sessionID string) ([]RankingEntry, error)
 }
 
 type randomJoinCodeSource struct{}
@@ -143,25 +147,7 @@ func GetSession(
 	role string,
 	sessionID string,
 ) (Session, error) {
-	if err := requireProfessor(role); err != nil {
-		return Session{}, err
-	}
-	if userID == "" {
-		return Session{}, ErrPermissionDenied
-	}
-
-	item, err := store.GetByID(ctx, sessionID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return Session{}, ErrSessionNotFound
-		}
-		return Session{}, err
-	}
-	if item.OwnerID != userID {
-		return Session{}, ErrPermissionDenied
-	}
-
-	return item, nil
+	return SessionForWatch(ctx, store, userID, role, sessionID)
 }
 
 func requireProfessor(role string) error {

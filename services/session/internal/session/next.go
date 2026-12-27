@@ -37,6 +37,9 @@ func NextQuestion(
 	if item.OwnerID != userID {
 		return Session{}, ErrPermissionDenied
 	}
+	if item.State == StateFinished {
+		return Session{}, ErrSessionFinished
+	}
 	if item.State == StateQuestionOpen {
 		return Session{}, ErrQuestionStillOpen
 	}
